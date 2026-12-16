@@ -85,7 +85,7 @@ function ui(){
   @media (max-width:480px){#loginGate .card{padding:32px 24px 26px}#loginGate h1{font-size:28px}#loginGate h1 i{font-size:17px}}
   </style>
   <div class="card">
-    <img class="lglogo" src="iptk_logo.png?v=2" alt="DG" onerror="this.outerHTML='<h1>DG</h1>'"><div class="sub">MES 로그인</div>
+    <img class="lglogo" src="dg_logo.png?v=1" alt="DG" onerror="this.outerHTML='<h1>DG</h1>'"><div class="sub">MES 로그인</div>
     <label>이름 (또는 아이디)</label><input id="lgEmail" type="text" autocomplete="username" placeholder="예: 김민수">
     <label>비밀번호</label><input id="lgPw" type="password" autocomplete="current-password" placeholder="6자리 이상">
     <button id="lgBtn">로그인</button><div class="err" id="lgErr"></div>
