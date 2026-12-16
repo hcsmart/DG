@@ -165,7 +165,7 @@ function buildCover(){
   });
   var q=document.getElementById('q').value.trim();
   var c=document.createElement('div');c.className='pcover';c.id='pcover';
-  c.innerHTML='<img src="iptk_logo.png" alt="" onerror="this.remove()"><h1>DG MES 사용메뉴얼</h1><p>금형 수주부터 납품·원가까지 — 화면별 사용 순서</p>'
+  c.innerHTML='<img src="dg_logo.png?v=1" alt="" onerror="this.remove()"><h1>DG MES 사용메뉴얼</h1><p>금형 수주부터 납품·원가까지 — 화면별 사용 순서</p>'
     +'<p class="v">출력 '+ds+(q?' · 검색어 「'+q.replace(/[<>&]/g,'')+'」 항목만':'')+'</p><div class="ctoc"><h4>목차</h4>'+rows+'</div>';
   content.insertBefore(c,content.firstChild);
   return ds;

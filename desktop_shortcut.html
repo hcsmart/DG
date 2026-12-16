@@ -18,7 +18,7 @@
 </style></head><body>
 <div class="title"><h1>바탕화면 바로가기</h1></div>
 <div class="wrap"><div class="card">
- <div class="top"><img src="icon-192.png?v=2" alt="DG"><div>
+ <div class="top"><img src="icon-192.png?v=3" alt="DG"><div>
   <h2>바탕화면에 DG MES 바로가기 만들기</h2>
   <p>아래 버튼을 누르면 이 PC 바탕화면에 <b>DG 로고</b> 아이콘의 바로가기가 생깁니다.<br>바로가기는 <b>평소 쓰는 브라우저</b>(크롬·엣지 등)로 DG MES 를 엽니다.</p>
  </div></div>
@@ -38,7 +38,7 @@ function batFile(){
  /* 바탕화면에 「DG MES.url」(인터넷 바로가기) + 아이콘은 사이트의 favicon.ico 를 %LOCALAPPDATA%\DG 에 받아서 */
  const q=v=>String(v).replace(/[^A-Za-z0-9:/._?=&%-]/g,'');
  const ps="$d=Join-Path $env:LOCALAPPDATA 'DG'; New-Item -ItemType Directory -Force -Path $d | Out-Null; $ico=Join-Path $d 'iptk_mes.ico'; "+
-  "Invoke-WebRequest -UseBasicParsing '"+q(SITE)+"/favicon.ico?v=2' -OutFile $ico; "+
+  "Invoke-WebRequest -UseBasicParsing '"+q(SITE)+"/favicon.ico?v=3' -OutFile $ico; "+
   "$f=Join-Path ([Environment]::GetFolderPath('Desktop')) 'DG MES.url'; "+
   "Set-Content -Path $f -Encoding Default -Value @('[InternetShortcut]','URL="+q(SITE)+"/index.html','IconFile='+$ico,'IconIndex=0'); "+
   "try{ & ie4uinit.exe -show }catch{}";   /* 바탕화면 아이콘 그림을 바로 새로 그림 */
