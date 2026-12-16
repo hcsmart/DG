@@ -384,7 +384,7 @@ const APP={
       {name:'사용메뉴얼',icon:'📖'}
     ],
     menus:{
-      '사용메뉴얼':[{name:'사용메뉴얼',items:['사용메뉴얼']},{name:'게시판',items:['수정요청게시판']},{name:'조직',items:['조직도']}]
+      '사용메뉴얼':[{name:'사용메뉴얼',items:['사용메뉴얼']},{name:'게시판',items:['수정요청게시판']}]
     }
   },
   /* v358: 도면변환 — 금형 전체 DWG → 부품별 PDF zip · 가공용(STEP·DXF) zip (사무실 PC 변환 프로그램) */
@@ -549,8 +549,7 @@ const pageRegistry={
 '사용메뉴얼':{id:'user_manual',file:'user_manual.html',title:'사용메뉴얼'},
 '바탕화면 바로가기':{id:'desktop_shortcut',file:'desktop_shortcut.html',title:'바탕화면 바로가기'},   /* v365 */
 '도면변환':{id:'dwg_convert',file:'dwg_convert.html',title:'도면변환'},   /* v358 */
-'수정요청게시판':{id:'mod_request_board',file:'mod_request_board.html',title:'수정요청게시판'},
-'조직도':{id:'org_chart',file:'org_chart.html',title:'조직도'}
+'수정요청게시판':{id:'mod_request_board',file:'mod_request_board.html',title:'수정요청게시판'}
 };
 const MOD_ICON={'영업관리':'▣','설계관리':'✎','구매관리':'▤','조립관리':'⚙','원가관리':'◴','조직도':'⛶','SQ':'◈','기준정보':'▦','도면변환':'⇄','보고서':'▥','사용메뉴얼':'📖'};
 const MOD_DESC={'영업관리':'수주 · 제작계획 · 설계외주 · SET외주','설계관리':'사내설계 · PARTLIST','구매관리':'원재료 · 구매품 · 사내가공 실적 · 외주가공','조립관리':'사내조립 · 검사','원가관리':'제조원가 · 부품별 원가내역 · 업체별 가공비 · 경비 · 매입/매출 · 재고','SQ':'품질목표 · 심사 · 부적합 · 4M · 계측기 · 문서/도면 · 추적성','기준정보':'공정 · 부품 · 자재 · 설비 · 업체 · 사용자 · 단가','도면변환':'DXF → 부품별 PDF · 가공용 STEP/DXF','보고서':'월간보고서 (PPT 내려받기)','사용메뉴얼':'시스템 사용 안내'};
