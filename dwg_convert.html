@@ -1,0 +1,319 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>도면변환</title><style>
+/* v358: 도면변환 — 금형 전체 DWG(2D) → 부품별 PDF zip · 가공용(STEP·DXF) zip. 변환은 사무실 PC 프로그램(tools/dwg_agent)이 한다 */
+:root{--line:#98a6b2;--line2:#c5d0d8;--blue:#2f75b5;--ink:#344757;--head1:#e8f1f8;--head2:#c8dbe9}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{font-family:"Malgun Gothic","맑은 고딕",Arial,sans-serif;font-size:12px;color:var(--ink);background:#fff;overflow:hidden}
+button,input,select{font:inherit;color:inherit}.screen{height:100%;display:flex;flex-direction:column;background:#fff}
+.title{height:48px;padding:8px 14px 5px;border-bottom:2px solid #3978ae;display:flex;align-items:center}.title h1{margin:0;font-size:22px;font-weight:500;color:#4b5c6a}.title small{font-size:11px;color:#9ca7af;margin-left:12px}
+.filt{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 14px;background:#fafbfc;border-bottom:1px solid var(--line2)}
+.lb{font-weight:700}.field{height:27px;border:1px solid #b5c0c9;background:#fff;padding:0 6px;min-width:0}
+.btn{height:29px;min-width:62px;border:1px solid #9ba8b4;background:linear-gradient(#fff,#dfe6eb);cursor:pointer;padding:0 10px}.btn:hover{background:#fff}
+.btn.go{border-color:#6f9cc4;background:linear-gradient(#e9f3fc,#c9def0);font-weight:700}
+.agent{margin-left:auto;display:flex;align-items:center;gap:6px;padding:3px 10px;border-radius:12px;border:1px solid #c5d0d8;background:#fff;font-weight:700}
+.agent i{width:9px;height:9px;border-radius:50%;background:#b9c3cb;display:inline-block}.agent.on i{background:#2e7d32;box-shadow:0 0 0 3px #d9f0da}.agent.on{color:#2e7d32}.agent.off{color:#9a5410}
+.guide{margin:10px 14px 0;padding:8px 12px;border:1px solid #d5dde3;background:#f6f9fb;line-height:1.75;color:#4d5c69}
+.guide b{color:#1d5da3}.guide .warn{color:#9a5410}
+.drop{margin:10px 14px 0;border:2px dashed #b5c0c9;border-radius:6px;padding:14px;text-align:center;color:#6b7a87;background:#fcfdfe;cursor:pointer}
+.drop.over{border-color:#2f75b5;background:#eef6fd;color:#1d5da3}.drop b{color:#1d5da3}
+.gridbox{margin:10px 14px 0;border:1px solid var(--line);overflow:auto;background:#fff;flex:1;min-height:0}
+table{border-collapse:collapse;width:100%;min-width:980px;table-layout:fixed}
+th,td{height:30px;border-right:1px solid var(--line2);border-bottom:1px solid var(--line2);padding:0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+th{position:sticky;top:0;z-index:2;text-align:center;background:linear-gradient(var(--head1),var(--head2));color:#405266}
+td.c{text-align:center}
+.st{display:inline-block;min-width:58px;padding:1px 8px;border-radius:10px;font-weight:700;font-size:11px;text-align:center}
+.st.waiting{background:#eef2f5;color:#4b5c6a}.st.working{background:#fff3cd;color:#8a6100}.st.done{background:#e6f6e6;color:#2e7d32}.st.error{background:#fdecea;color:#b3261e}.st.cancelled{background:#f1f1f1;color:#999}
+.prog{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
+.prog .bar{position:relative;display:inline-block;width:120px;height:12px;border:1px solid #c9b36a;background:#fff;border-radius:6px;overflow:hidden}
+.prog .bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#f0b429,#e09400);border-radius:6px;transition:width .6s}
+.prog .bar.unk i{width:35%!important;animation:progslide 1.4s ease-in-out infinite}
+@keyframes progslide{0%{left:-35%}100%{left:100%}}
+.prog b{color:#8a6100;min-width:34px;text-align:right}.prog small{color:#6b5a1c;font-size:11.5px}
+#progBox{margin-left:auto;padding-left:12px}#progBox .prog .bar{width:220px;height:14px}#progBox .prog b{font-size:13px}#progBox .prog small{font-size:12px}
+.btn.del{color:#b3261e!important;border-color:#e8b4b0;min-width:0}.btn.del:hover{background:#fdecea}.btn.del:disabled{color:#c9a9a6!important;cursor:default;background:#f7f7f7}
+tr.sel td{background:#fff4f2!important}th input,td input[type=checkbox]{cursor:pointer;width:15px;height:15px;vertical-align:middle}
+td .btn{height:23px;min-width:0;padding:0 8px;font-size:11.5px}
+tr.det td{background:#fafcfd;white-space:normal;height:auto;padding:6px 10px}
+.rows{width:100%;min-width:0;table-layout:auto;border:1px solid #d5dde3}.rows th,.rows td{height:24px;font-size:11.5px}.rows td.warn{color:#9a5410;white-space:normal}
+.foot{height:42px;display:flex;align-items:center;padding:5px 14px;border-top:1px solid var(--line);background:#eef2f5;gap:5px;margin-top:10px}.msg{margin-left:8px;color:#1d5da3;font-weight:700}
+.empty{color:#8a97a2;text-align:center;height:80px}
+/* v362: 이 PC 를 변환 PC 로 — 설치 안내 창 */
+#pcPop{position:fixed;inset:0;z-index:9000;background:rgba(30,40,50,.45);display:none;align-items:center;justify-content:center}#pcPop.on{display:flex}
+#pcPop .bx{width:min(640px,94vw);background:#fff;border:1px solid #5f7080;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+#pcPop .hd{height:34px;display:flex;align-items:center;padding:0 8px 0 14px;font-weight:700;color:#fff;background:linear-gradient(#5f7f9f,#3f5f7d)}
+#pcPop .hd button{margin-left:auto;width:26px;height:22px;border:1px solid #b04a4a;background:#c9484a;color:#fff;cursor:pointer}
+#pcPop .bd{padding:14px 16px;line-height:1.8}
+#pcPop ol{margin:6px 0 10px 18px;padding:0}#pcPop li{margin:3px 0}
+#pcPop .big{display:block;margin:10px auto 6px;height:40px;padding:0 22px;font-size:14px;font-weight:700;border:1px solid #2e7d32;background:linear-gradient(#eaf7ea,#c8e8c9);color:#1e5e22;cursor:pointer;border-radius:3px}
+#pcPop .note{font-size:11.5px;color:#7c8993;border-top:1px dashed #d5dde3;margin-top:8px;padding-top:8px}
+#pcPop b{color:#1d5da3}
+</style></head><body><div class="screen">
+<div class="title"><h1>도면변환</h1><small>DXF → 부품별 PDF · 가공용 STEP/DXF</small></div>
+<section class="filt">
+ <span class="lb">관리제번</span><input id="q_job" class="field" style="width:190px" autocomplete="off">
+ <button class="btn" onclick="load()">⌕ 조회</button>
+ <button class="btn go" onclick="pickFile()" title="금형 전체 도면을 CAD 에서 DXF 로 저장해 1개 올립니다">⇪ DXF 올리기</button>
+ <input type="file" id="dwgFile" accept=".dxf" style="display:none" onchange="upload(this.files[0]);this.value=''">
+ <span class="agent" id="agent" title="사무실 PC 의 도면변환 프로그램(run_agent.bat) 상태" onclick="pcOpen()" style="cursor:pointer"><i></i><span>변환 PC 확인 중…</span></span>
+ <button class="btn" onclick="pcOpen()" title="이 PC 에 도면변환 프로그램을 설치합니다 — 설치 파일을 받아 더블클릭하면 끝">🖥 이 PC 를 변환 PC 로</button>
+</section>
+<div class="guide">
+ ① 관리제번·제번을 고르고 ② <b>금형 전체 도면을 DXF 로 저장</b>해 올리면 <span style="color:#7c8993">(CAD 에서 다른 이름으로 저장 → AutoCAD 2018 DXF)</span> ③ 사무실 PC 의 <b>도면변환 프로그램</b>이 가져가 변환합니다 (보통 1~3분).<br>
+ 결과: <b>부품별 PDF zip</b> (도곽마다 <b>금형번호_품명_용지.pdf</b> — 그대로 PartList [📄 도면PDF 일괄등록] 에 넣을 수 있음) · <b>가공용 zip</b> (STEP 2.5D 솔리드 · 윗면 DXF · 확인목록)<br>
+ <span class="warn">※ STEP 은 2D 도면의 윗면 외곽과 구멍을 두께만큼 올린 것입니다. 도면 구멍표(카운터보어 깊이·방향, 탭)는 반영하지만 포켓·경사면·라운드는 반영되지 않으니 가공 전 확인목록과 도면을 꼭 대조하세요.</span>
+</div>
+<div class="drop" id="drop" onclick="pickFile()">여기에 <b>DXF 파일</b>을 끌어다 놓거나 누르세요 &nbsp;·&nbsp; 올릴 때 자동으로 압축합니다 (압축 후 20MB 이하)</div>
+<div class="gridbox"><table><thead><tr>
+ <th style="width:34px"><input type="checkbox" id="chkAll" title="모든 기록 선택 (완료 포함)" onclick="selAll(this.checked)"></th><th style="width:54px">No</th><th style="width:130px">요청 시각</th><th style="width:110px">제번</th><th>올린 파일</th><th style="width:84px">상태</th><th style="width:250px">결과</th><th style="width:320px">내려받기</th><th style="width:80px">요청자</th>
+</tr></thead><tbody id="body"><tr><td colspan="9" class="empty">관리제번·제번을 고르세요.</td></tr></tbody></table></div>
+<div id="pcPop"><div class="bx"><div class="hd">🖥 이 PC 를 변환 PC 로 만들기<button type="button" onclick="pcPop.classList.remove('on')">×</button></div><div class="bd">
+ 사무실에서 <b>항상 켜 두는 PC 한 대</b>에서 아래 버튼을 누르세요. 그 PC 가 올린 DXF 를 가져가 변환합니다.
+ <button type="button" class="big" onclick="pcDownload()">⬇ 설치 파일 받기</button>
+ <ol>
+  <li>받은 <b>DG_도면변환PC_설치.bat</b> 을 <b>더블클릭</b> 합니다.<br><span style="color:#7c8993">「Windows의 PC 보호」 창이 뜨면 <b>추가 정보 → 실행</b></span></li>
+  <li>검은 창에서 <b>MES 비밀번호</b>를 입력합니다 (아이디는 미리 채워져 있습니다).</li>
+  <li>나머지(프로그램·파이썬·변환 도구 설치, 자동 실행 등록)는 <b>자동</b>입니다. 처음엔 5~10분.</li>
+  <li>끝나면 이 화면 오른쪽 위가 <span style="color:#2e7d32;font-weight:700">● 변환 PC 연결됨</span> 으로 바뀝니다.</li>
+ </ol>
+ <div class="note">· 설치 위치: 프로그램 <code>%LOCALAPPDATA%\DG\dwg_agent</code> · 변환 도구 <code>%LOCALAPPDATA%\DG\dwg_tools</code> (오픈소스: ezdxf · CadQuery · LibreDWG · uv)<br>
+ · 비밀번호는 그 PC 의 설정 파일에만 저장됩니다. 도면변환 전용 계정을 하나 만들어 쓰면 더 안전합니다.<br>
+ · 변환 프로그램은 <b>창 없이 뒤에서</b> 돌아갑니다. 잠깐 끄려면 시작 메뉴의 「DG 도면변환 끄기」, 다시 켜려면 「DG 도면변환 켜기」.<br>
+ · 설치 파일을 다시 실행하면 최신 버전으로 업데이트됩니다. 그만 쓰려면 시작프로그램의 「DG 도면변환」 바로가기를 지우세요.</div>
+</div></div></div>
+<footer class="foot"><button class="btn" onclick="load()">⟳ 새로고침</button><button class="btn del" id="btnDelSel" onclick="delSel()" disabled>🗑 선택 삭제</button><button class="btn" onclick="window.parent?.closeActive?.()">⊠ 닫기</button><span class="msg" id="message"></span><span id="progBox"></span></footer>
+</div>
+<script src="mes_db.js?v=197"></script>
+<script src="mes_jobpick.js?v=268"></script>
+<script>
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const msg=t=>message.textContent=t;
+const online=()=>!!(window.MESDB&&MESDB.online);
+const ST={waiting:'대기',working:'변환 중',done:'완료',error:'실패',cancelled:'취소'};
+const JSPL=j=>{const m=/^(.*\d)([A-Z])$/.exec(String(j||'').trim());return m?m[1]:String(j||'').trim()};
+let ROWS=[],OPEN=new Set(),TIMER=null;
+const curJob=()=>(q_job.value||'').trim();
+const when=t=>{if(!t)return '';const d=new Date(t),p=n=>String(n).padStart(2,'0');return `${d.getMonth()+1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`};
+const me=()=>{try{const a=window.MES_AUTH||window.parent.MES_AUTH;return (a&&(a.name||a.session?.user?.email))||''}catch(e){return ''}};
+
+async function waitDB(){for(let i=0;i<80&&!window.MESDB;i++)await new Promise(r=>setTimeout(r,50));if(window.MESDB&&MESDB.ready){try{await MESDB.ready}catch(e){}}}
+
+async function agentState(){
+ const el=document.getElementById('agent'),tx=el.querySelector('span');
+ try{const rs=await MESDB.table('page_state').select('select=data&page=eq.'+encodeURIComponent('cfg:dwg_agent')+'&limit=1',{fresh:true});
+  const d=rs&&rs[0]&&rs[0].data;const age=d&&d.last_seen?(Date.now()-new Date(d.last_seen))/1000:1e9;
+  if(age<120){el.className='agent on';tx.textContent='변환 PC 연결됨'+(d.state==='working'?' · 변환 중':'');el.title=`${d.host||''} · v${d.version||''} · ${Math.round(age)}초 전 확인`}
+  else{el.className='agent off';tx.textContent='변환 PC 꺼짐';el.title='사무실 PC 에서 tools/dwg_agent/run_agent.bat 을 실행하세요'+(d&&d.last_seen?` (마지막 확인 ${when(d.last_seen)})`:'')}
+ }catch(e){el.className='agent off';tx.textContent='변환 PC 확인 실패'}}
+
+async function load(){
+ await waitDB();if(!online()){msg('DB 미연결 — 로그인 후 사용하세요.');return}
+ const j=curJob();
+ try{
+  const q='select=id,base_job,job_no,src_name,status,message,pdf_path,cad_path,summary,requested_by,created_at,started_at,finished_at,progress,progress_text&order=id.desc&limit=50'+(j?'&base_job=eq.'+encodeURIComponent(JSPL(j)):'');
+  ROWS=await MESDB.table('dwg_convert_jobs').select(q,{fresh:true})||[];render();
+ }catch(e){msg('조회 실패: '+String(e.message||e).slice(0,120))}
+ agentState();
+ clearTimeout(TIMER);if(ROWS.some(r=>r.status==='waiting'||r.status==='working'))TIMER=setTimeout(load,5000);   /* 진행 중이면 5초마다 */
+}
+function render(){
+ body.innerHTML=ROWS.length?ROWS.map(r=>{
+  const s=r.summary||{},dl=r.status==='done'?`<button class="btn" title="PartList 에 바로 등록하거나 zip 으로 내려받기" onclick="pdfPop(${r.id})">⬇ PDF zip</button> <button class="btn" onclick="dl('${esc(r.cad_path)}')">⬇ 가공용 zip</button> <button class="btn" onclick="tog(${r.id})">${OPEN.has(r.id)?'▲':'▼'} 확인목록</button>`
+   :r.status==='waiting'?`<button class="btn" onclick="cancelJob(${r.id})">취소</button>`
+   :DELOK.has(r.status)&&r.status!=='done'?`<button class="btn del" title="목록에서 삭제" onclick="delJob(${r.id})">🗑 삭제</button>`:'';
+  const det=OPEN.has(r.id)&&s.rows?`<tr class="det"><td colspan="9"><table class="rows"><thead><tr><th>부품</th><th>품명</th><th>용지</th><th>결과</th><th>두께</th><th>윗면 가로</th><th>윗면 세로</th><th>구멍</th><th>주의</th></tr></thead><tbody>${
+   s.rows.map(x=>`<tr><td>${esc(x['부품'])}</td><td>${esc(x['품명'])}</td><td class="c">${esc(x['용지'])}</td><td class="c">${esc(x['결과'])}</td><td class="c">${esc(x['두께'])}</td><td class="c">${esc(x['윗면 가로'])}</td><td class="c">${esc(x['윗면 세로'])}</td><td class="c">${esc(x['구멍 수'])}</td><td class="warn">${esc(x['주의'])}</td></tr>`).join('')}</tbody></table></td></tr>`:'';
+  return `<tr class="${SEL.has(r.id)?'sel':''}"><td class="c">${DELOK.has(r.status)?`<input type="checkbox" ${SEL.has(r.id)?'checked':''} onclick="selOne(${r.id},this.checked)">`:''}</td><td class="c">${r.id}</td><td class="c">${when(r.created_at)}</td><td class="c">${esc(r.job_no)}</td><td title="${esc(r.src_name)}">${esc(r.src_name)}</td><td class="c"><span class="st ${esc(r.status)}">${ST[r.status]||esc(r.status)}</span></td><td title="${esc(r.message)}">${r.status==='working'?progHtml(r):esc(r.message||(r.status==='waiting'?'변환 PC 를 기다리는 중':''))}</td><td>${dl}</td><td class="c">${esc(r.requested_by)}</td></tr>`+det}).join('')
+ :`<tr><td colspan="9" class="empty">${curJob()?'이 관리제번의 변환 기록이 없습니다. DXF 를 올려 보세요.':'관리제번·제번을 고르세요.'}</td></tr>`;
+ selSync();
+ progFoot();
+}
+window.tog=id=>{OPEN.has(id)?OPEN.delete(id):OPEN.add(id);render()};
+window.dl=p=>{if(!p)return;MESDB.openRef('sb:'+p,msg)};
+/* v368: 실패·취소·변환 중(멈춘 작업) 기록을 목록에서 지운다. 변환 중은 변환 PC 가 아직 작업 중일 수 있어 한 번 더 확인
+   v376: 완료 기록도 체크해서 지울 수 있음 (올린 DXF·PDF zip·가공용 zip 파일도 저장소에서 함께 지움) */
+const DELOK=new Set(['error','cancelled','working','done']);
+async function rmFiles(r){return MESDB.drwDelete?MESDB.drwDelete([r.src_path,r.pdf_path,r.cad_path]):false}
+/* v370: 변환 진행률 그래프 — 변환 PC 프로그램(v370 이상)이 progress(0~100)·progress_text 를 남긴다. 옛 프로그램이면 경과 시간만 */
+function mins(r){return r.started_at?Math.max(0,Math.round((Date.now()-new Date(r.started_at))/60000)):null}
+function progHtml(r,big){const p=r.progress==null?null:Math.max(0,Math.min(100,+r.progress)),m=mins(r);
+ const pc=r.message&&/\(([^)]+)\)\s*$/.test(r.message)?r.message.match(/\(([^)]+)\)\s*$/)[1]:'';
+ const txt=[p==null?'진행률 정보 없음 (변환 PC 프로그램 업데이트 필요)':esc(r.progress_text||''),m!=null?m+'분 경과':'',big&&pc?esc(pc):''].filter(Boolean).join(' · ');
+ return `<span class="prog" title="${p==null?'변환 PC 프로그램이 v370 이상이면 진행률이 표시됩니다':esc(r.progress_text||'')}"><span class="bar${p==null?' unk':''}"><i style="width:${p||0}%"></i></span>${p==null?'':`<b>${p}%</b>`}<small>${txt}</small></span>`}
+function progFoot(){const w=ROWS.filter(r=>r.status==='working');
+ progBox.innerHTML=w.length?`<span style="font-weight:700;color:#8a6100;margin-right:6px">${w[0].id}번 변환 진행률</span>`+progHtml(w[0],true)+(w.length>1?` <small style="color:#8a6100">외 ${w.length-1}건</small>`:''):''}
+/* v369: 체크한 기록을 한 번에 삭제 (v376: 완료 기록도 체크 가능) */
+const SEL=new Set();
+function selSync(){const ok=ROWS.filter(r=>DELOK.has(r.status));[...SEL].forEach(id=>{if(!ok.some(r=>r.id===id))SEL.delete(id)});
+ btnDelSel.disabled=!SEL.size;btnDelSel.textContent=SEL.size?`🗑 선택 삭제 (${SEL.size})`:'🗑 선택 삭제';
+ chkAll.checked=ok.length>0&&ok.every(r=>SEL.has(r.id));chkAll.disabled=!ok.length}
+window.selOne=(id,on)=>{on?SEL.add(id):SEL.delete(id);render()};
+window.selAll=on=>{ROWS.forEach(r=>{if(DELOK.has(r.status))on?SEL.add(r.id):SEL.delete(r.id)});render()};
+window.delSel=async()=>{
+ const rs=ROWS.filter(r=>SEL.has(r.id));if(!rs.length)return;
+ const w=rs.filter(r=>r.status==='working');
+ let q=`선택한 ${rs.length}건(${rs.map(r=>r.id+'번').join(', ')})을 목록에서 삭제할까요?`;
+ if(w.length)q+=`\n\n⚠ 변환 중인 작업 ${w.length}건(${w.map(r=>r.id+'번').join(', ')})이 포함돼 있습니다. 변환 PC 가 아직 작업 중이면 결과가 버려집니다.`;
+ const dn=rs.filter(r=>r.status==='done');
+ if(dn.length)q+=`\n\n⚠ 완료된 기록 ${dn.length}건(${dn.map(r=>r.id+'번').join(', ')})이 포함돼 있습니다. 지우면 PDF zip·가공용 zip 을 다시 받을 수 없습니다. 필요하면 먼저 내려받으세요.`;
+ if(!confirm(q))return;
+ let ok=0,fail=[],keep=0;
+ for(const r of rs){try{await MESDB.table('dwg_convert_jobs').delete({id:r.id});SEL.delete(r.id);OPEN.delete(r.id);ok++;if(!(await rmFiles(r)))keep++}catch(e){fail.push(r.id)}}
+ msg((fail.length?`${ok}건 삭제, ${fail.length}건 실패(${fail.join(', ')}번)`:`${ok}건을 삭제했습니다.`)+(keep?` (저장소 파일 ${keep}건은 지우지 못함)`:''));load()};
+window.delJob=async id=>{
+ const r=ROWS.find(x=>x.id===id);if(!r||!DELOK.has(r.status))return;
+ let q=`${r.id}번 「${r.src_name||r.job_no}」 ${ST[r.status]} 기록을 목록에서 삭제할까요?`;
+ if(r.status==='working'){const m=r.started_at?Math.round((Date.now()-new Date(r.started_at))/60000):null;
+  q+=`\n\n⚠ 변환 중인 작업입니다${m!=null?` (시작 후 ${m}분)`:''}. 변환 PC 가 아직 작업 중이면 결과가 버려집니다.`+(m!=null&&m<30?'\n방금 시작한 작업이니 끝날 때까지 기다리는 것을 권합니다.':'')}
+ if(!confirm(q))return;
+ try{await MESDB.table('dwg_convert_jobs').delete({id});OPEN.delete(id);SEL.delete(id);const kf=await rmFiles(r);msg(`${id}번 기록을 삭제했습니다.`+(kf?'':' (저장소 파일은 지우지 못함)'));load()}catch(e){msg('삭제 실패: '+String(e.message||e).slice(0,120))}};
+window.cancelJob=async id=>{try{await MESDB.table('dwg_convert_jobs').update({id,status:'waiting'},{status:'cancelled',message:'요청 취소',finished_at:new Date().toISOString()});msg('변환 요청을 취소했습니다.');load()}catch(e){msg('취소 실패: '+String(e.message||e).slice(0,120))}};
+window.pickFile=()=>{if(!curJob())return msg('관리제번·제번을 먼저 고르세요.');dwgFile.click()};
+/* v361: DXF 만 받는다 (DWG 는 오픈소스로 읽을 때 블록이 섞이는 도면이 있어 — CAD 가 직접 풀어 저장한 DXF 가 정확).
+   DXF 는 DWG 보다 몇 배 커서 브라우저에서 gzip 으로 압축해 올린다 (보통 1/10). 변환 프로그램이 풀어서 읽는다 */
+async function gz(f){
+ if(!window.CompressionStream)return null;
+ const cs=f.stream().pipeThrough(new CompressionStream('gzip'));
+ const b=await new Response(cs).blob();
+ return new File([b],'convert.dxf.gz',{type:'application/gzip'});
+}
+async function upload(f){
+ if(!f)return;const j=curJob();if(!j)return msg('관리제번·제번을 먼저 고르세요.');
+ if(!/\.dxf$/i.test(f.name))return msg(/\.dwg$/i.test(f.name)?'DWG 는 받지 않습니다 — CAD 에서 [다른 이름으로 저장] → 파일 형식 AutoCAD 2018 DXF 로 저장해서 올려 주세요.':'DXF 파일만 올릴 수 있습니다.');
+ await waitDB();if(!online())return msg('DB 미연결 — 로그인 후 사용하세요.');
+ try{
+  msg(`${f.name} 압축 중… (${(f.size/1048576).toFixed(1)}MB)`);
+  let up=f;try{const z=await gz(f);if(z&&z.size<f.size)up=z}catch(e){}
+  if(up.size>20*1024*1024)return msg(`파일이 너무 큽니다 (압축 후 ${(up.size/1048576).toFixed(1)}MB, 20MB 이하). CAD 에서 PURGE(정리) 후 다시 저장해 보세요.`);
+  msg(`${f.name} 올리는 중… (${(f.size/1048576).toFixed(1)}MB → ${(up.size/1048576).toFixed(1)}MB)`);
+  const ref=await MESDB.drawingUpload(up,{job:j,part:'convert',dno:'convert'});   /* v359: 저장소 경로는 영문·숫자만 — 원래 이름은 src_name 에 */
+  await MESDB.table('dwg_convert_jobs').upsert([{base_job:JSPL(j),job_no:j,src_name:f.name,src_path:String(ref).replace(/^sb:/,''),status:'waiting',requested_by:me()||null}]);
+  msg(`${f.name} 을(를) 올렸습니다. 변환 PC 가 가져가면 상태가 「변환 중」→「완료」로 바뀝니다.`);
+  load();
+ }catch(e){msg('올리기 실패: '+String(e.message||e).slice(0,140))}
+}
+window.upload=upload;
+/* v362: 이 PC 를 변환 PC 로 — 아이디를 채운 작은 설치 파일(.bat)을 내려 준다. 그 파일이 install_windows.ps1 을 받아 실행 */
+window.pcOpen=()=>pcPop.classList.add('on');
+window.pcDownload=function(){
+ let u='';try{const a=window.MES_AUTH||window.parent.MES_AUTH;u=(a&&a.session&&a.session.user&&a.session.user.email)||''}catch(e){}
+ u=String(u).replace(/[^A-Za-z0-9@._+-]/g,'');   /* 배치 파일에 넣어도 안전한 글자만 (이메일) */
+ const ps="$f=Join-Path $env:TEMP 'iptk_dwg_install.ps1'; Invoke-WebRequest -UseBasicParsing 'https://hcsmart.github.io/DG/tools/dwg_agent/install_windows.ps1' -OutFile $f; & $f -User '"+u+"'";
+ const bat=['@echo off','chcp 65001 >nul','title DG 도면변환 PC 설치','echo DG MES 도면변환 PC 설치를 시작합니다...',
+  'powershell -NoProfile -ExecutionPolicy Bypass -Command "'+ps+'"',''].join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bat],{type:'application/octet-stream'}));a.download='DG_도면변환PC_설치.bat';
+ document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+ msg('설치 파일을 받았습니다 — 다운로드 폴더의 DG_도면변환PC_설치.bat 을 더블클릭하세요.');
+};
+(function(){const d=document.getElementById('drop');
+ ['dragenter','dragover'].forEach(k=>d.addEventListener(k,e=>{e.preventDefault();d.classList.add('over')}));
+ ['dragleave','drop'].forEach(k=>d.addEventListener(k,e=>{e.preventDefault();d.classList.remove('over')}));
+ d.addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(f)upload(f)})})();
+try{MESJOB.attachFilter('q_job',{onPick:()=>load(),onEnter:()=>load()})}catch(e){}
+setInterval(()=>{if(document.visibilityState==='visible'&&online())agentState()},30000);
+waitDB().then(load);
+window.MES={search:load,setMessage:msg};
+</script>
+<script>
+/* v377: [PDF zip] → 원재료 / 구매품(표준품) PartList 에 바로 등록 (zip 을 내려받아 다시 올리던 수고를 없앰) 또는 내려받기.
+   서버의 PDF zip 을 받아 풀고, 파일 이름 앞의 금형번호(B17A_BUTTON_DIE_A3.pdf → B17A)가 고른 PartList 에 있으면 도면대장(drawings)에 연결 — PartList 일괄등록과 같은 규칙 */
+(function(){
+const PL={mat:{t:'partlist_materials',n:'원재료',scr:'PartList 등록(원재료)'},pur:{t:'partlist_purchases',n:'구매품(표준품)',scr:'PartList 등록(구매품)'}};
+const PART_RE=/^[A-Z]\d{2}[A-Z]$/;
+const stemOf=n=>String(n||'').split(/[\\/]/).pop().replace(/\.pdf$/i,'');
+const partOf=st=>{const p=st.split('_')[0].toUpperCase();return PART_RE.test(p)?p:''};
+const sheetOf=st=>{const m=/_A[0-4]_(\d+)$/i.exec(st);return m?Number(m[1]):1};
+const nameOf=st=>st.split('_').slice(1).filter(w=>!/^A[0-4]$/i.test(w)&&!/^\d+$/.test(w)).join(' ');
+const ASCII=s=>String(s||'').replace(/[^A-Za-z0-9_.-]+/g,'_').replace(/^_+|_+$/g,'')||'dwg';
+const kb=n=>(n/1024).toFixed(0)+'KB';
+const lib=(src,test)=>test()?Promise.resolve():new Promise((ok,ng)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>ng(new Error('ZIP 모듈을 불러오지 못했습니다 (인터넷 연결 확인)'));document.head.appendChild(e)});
+let CUR=null,PLAN=[],KIND='',PN=new Map(),RUNNING=false,FILES=null,FILES_ID=0;
+function box(){let w=document.getElementById('pzPop');
+ if(!w){w=document.createElement('div');w.id='pzPop';w.innerHTML='<div class="pzbox"><div class="pzh"><span id="pzTitle"></span><button type="button" class="x" onclick="pzClose()">×</button></div><div class="pzb" id="pzBody"></div><div class="pzf"><span id="pzMsg"></span><span id="pzBtns"></span><button type="button" class="btn" onclick="pzClose()">닫기</button></div></div>';document.body.appendChild(w)}
+ w.classList.add('on');return w}
+const say=t=>{const e=document.getElementById('pzMsg');if(e)e.textContent=t||''};
+window.pzClose=function(){if(RUNNING&&!confirm('올리는 중입니다. 창을 닫아도 계속 올라갑니다. 닫을까요?'))return;const w=document.getElementById('pzPop');if(w)w.classList.remove('on')};
+window.pdfPop=function(id){
+ const r=ROWS.find(x=>x.id===id);if(!r||!r.pdf_path)return;CUR=r;box();
+ document.getElementById('pzTitle').textContent=`📄 PDF zip — ${r.job_no} (${r.id}번)`;
+ document.getElementById('pzBtns').innerHTML='';say('');
+ document.getElementById('pzBody').innerHTML=`<div class="pzsum">제번 <b>${esc(r.job_no)}</b> 의 부품별 도면 PDF 묶음입니다. 어디에 쓸지 고르세요.</div>
+  <div class="pzpick">
+   <button type="button" class="btn big" onclick="pzPick('mat')">▤ 원재료 PartList 에 등록<small>${esc(r.job_no)} 원재료 목록의 금형번호에 도면 PDF 연결</small></button>
+   <button type="button" class="btn big" onclick="pzPick('pur')">▤ 구매품(표준품) PartList 에 등록<small>${esc(r.job_no)} 구매품 목록의 금형번호에 도면 PDF 연결</small></button>
+   <button type="button" class="btn big" onclick="dl('${esc(r.pdf_path)}')">⬇ zip 파일로 내려받기<small>PC 에 저장 (예전 방식)</small></button>
+  </div>
+  <div class="pzsum" style="color:#6b7a87">파일 이름 앞의 금형번호(예: B17A_BUTTON_DIE_A3.pdf → B17A)로 자동 연결됩니다. 등록 전에 연결될 목록을 한 번 보여 드립니다.</div>`;
+};
+window.pzPick=async function(kind){
+ const r=CUR,k=PL[kind];if(!r||!k||RUNNING)return;KIND=kind;
+ const body=document.getElementById('pzBody');
+ try{
+  body.innerHTML=`<div class="pzsum">${esc(k.n)} PartList 를 확인하는 중…</div>`;
+  const list=await MESDB.table(k.t).select(`select=part_no,part_name&job_no=eq.${encodeURIComponent(r.job_no)}`,{fresh:true})||[];
+  PN=new Map(list.map(x=>[String(x.part_no||'').toUpperCase(),x.part_name||'']));PN.delete('');
+  if(!PN.size){body.innerHTML=`<div class="pzsum"><b class="out">${esc(r.job_no)} 의 ${esc(k.n)} PartList 가 비어 있습니다.</b><br>먼저 「${esc(k.scr)}」 화면에서 목록을 등록한 뒤 다시 눌러 주세요.</div>`;
+   document.getElementById('pzBtns').innerHTML=`<button type="button" class="btn" onclick="pzGo()">「${esc(k.scr)}」 열기</button>`;return}
+  if(!FILES||FILES_ID!==r.id){
+   body.innerHTML=`<div class="pzsum">서버에서 PDF zip 을 받아 푸는 중… (파일이 크면 조금 걸립니다)</div>`;
+   await lib('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',()=>window.JSZip);
+   const u=await MESDB.signedUrl('sb:'+r.pdf_path,900),res=await fetch(u);if(!res.ok)throw new Error('zip 받기 실패 ('+res.status+')');
+   const z=await JSZip.loadAsync(await res.blob()),fs=[];
+   for(const e of Object.values(z.files)){if(e.dir||!/\.pdf$/i.test(e.name)||/(^|\/)(__MACOSX|\.)/.test(e.name))continue;
+    fs.push(new File([await e.async('blob')],e.name.split('/').pop(),{type:'application/pdf'}))}
+   FILES=fs;FILES_ID=r.id}
+  if(!FILES.length){body.innerHTML='<div class="pzsum"><b class="out">zip 안에 PDF 가 없습니다.</b></div>';return}
+  const old=new Set(((await MESDB.table('drawings').select(`select=drawing_no&job_no=eq.${encodeURIComponent(r.job_no)}`,{fresh:true}))||[]).map(x=>x.drawing_no));
+  PLAN=FILES.map(f=>{const st=stemOf(f.name),pn=partOf(st);return {f,st,pn,sheet:sheetOf(st),name:nameOf(st),inList:!!pn&&PN.has(pn),dno:r.job_no+'-'+st,old:old.has(r.job_no+'-'+st),big:f.size>20*1024*1024}})
+   .sort((a,b)=>(b.inList-a.inList)||a.st.localeCompare(b.st));
+  const nIn=PLAN.filter(x=>x.inList).length,nOut=PLAN.length-nIn,cov=new Set(PLAN.filter(x=>x.inList).map(x=>x.pn)),miss=[...PN.keys()].filter(p=>!cov.has(p));
+  body.innerHTML=`<div class="pzsum"><b>${esc(r.job_no)}</b> · <b>${esc(k.n)}</b> PartList — PDF <b>${PLAN.length}</b>개 중 목록의 금형번호와 맞음 <b class="ok">${nIn}</b>개 (금형번호 ${cov.size}/${PN.size}개)${nOut?` · 이 목록에 없음 <b class="out">${nOut}</b>개`:''}${miss.length?`<br><span class="out">PDF 없는 금형번호 ${miss.length}개: ${esc(miss.join(', '))}</span>`:''}</div>
+   <label class="pzopt"><input type="checkbox" id="pzAll"> 이 목록에 없는 파일(조립도·다른 목록의 부품 등)도 도면대장에 함께 등록 <small>(도면관리 화면에서 볼 수 있음)</small></label>
+   <div class="pztbl"><table><thead><tr><th style="width:36px">No</th><th>파일 이름</th><th style="width:80px">금형번호</th><th style="width:48px">장</th><th style="width:70px">크기</th><th style="width:150px">상태</th></tr></thead><tbody>${
+    PLAN.map((x,i)=>`<tr class="${x.inList?'':'o'}"><td class="c">${i+1}</td><td>${esc(x.f.name)}</td><td class="c">${esc(x.pn||'-')}</td><td class="c">${x.sheet}</td><td class="c">${kb(x.f.size)}</td><td class="c" id="pzSt${i}">${x.big?'<span class="out">20MB 초과 — 건너뜀</span>':x.inList?(x.old?'다시 올림(덮어씀)':'연결'):'<span class="out">목록에 없음</span>'}</td></tr>`).join('')
+   }</tbody></table></div>`;
+  document.getElementById('pzBtns').innerHTML=`<button type="button" class="btn" onclick="pdfPop(${r.id})">◀ 다시 고르기</button><button type="button" class="btn primary" id="pzRunBtn" onclick="pzRun()" ${nIn?'':'disabled'}>⇪ ${esc(k.n)} PartList 에 등록</button>`;
+  say(nIn?`연결될 PDF ${nIn}개를 확인하고 [⇪ 등록] 을 누르세요.`:'이 목록의 금형번호와 맞는 PDF 가 없습니다.');
+ }catch(e){body.innerHTML=`<div class="pzsum"><b class="out">실패: ${esc(String(e.message||e).slice(0,160))}</b></div>`}
+};
+window.pzGo=function(){const k=PL[KIND];try{(window.parent.openByName||window.openByName)(k.scr)}catch(e){}};
+window.pzRun=async function(){
+ const r=CUR,k=PL[KIND];if(RUNNING||!r||!k)return;
+ const all=document.getElementById('pzAll').checked,todo=PLAN.map((x,i)=>({...x,i})).filter(x=>!x.big&&(x.inList||all));
+ if(!todo.length)return say('올릴 파일이 없습니다.');
+ RUNNING=true;document.getElementById('pzBtns').querySelectorAll('button').forEach(b=>b.disabled=true);
+ const by=me()||null,dt=new Date().toISOString().slice(0,10),rows=[];let ok=0,ng=0,err='';
+ const flush=async()=>{if(!rows.length)return;const b=rows.splice(0);await MESDB.table('drawings').upsert(b,'drawing_no')};
+ for(let n=0;n<todo.length;n++){const x=todo[n],st=document.getElementById('pzSt'+x.i);
+  say(`올리는 중… ${n+1} / ${todo.length}  (${x.f.name})`);if(st)st.textContent='올리는 중…';
+  try{
+   const ref=await MESDB.drawingUpload(x.f,{job:r.job_no,part:x.pn||'',dno:ASCII(x.st)});
+   rows.push({drawing_no:x.dno,drawing_name:x.st,job_no:r.job_no,part_no:x.pn||null,part_name:PN.get(x.pn)||x.name||null,rev_date:dt,owner:by,drawing_status:'유효',file_url:ref,
+    remark:`도면변환 PDF → ${k.n} PartList 등록`+(x.sheet>1?` (${x.sheet}장째)`:''),updated_at:new Date().toISOString()});
+   if(rows.length>=10)await flush();
+   ok++;if(st)st.innerHTML='<span class="ok">✔ 완료</span>';
+  }catch(e){ng++;if(st){st.innerHTML='<span class="out">✕ 실패</span>';st.title=String(e.message||e)}}
+ }
+ try{await flush()}catch(e){ng+=rows.length;err='도면대장 기록 실패: '+String(e.message||e).slice(0,120)}
+ RUNNING=false;try{MESDB.notify&&MESDB.notify(['drawings'])}catch(e){}
+ const t=err||`도면 PDF ${ok}개를 ${k.n} PartList 에 등록했습니다.${ng?` · 실패 ${ng}개 (상태 칸에 마우스를 올리면 이유)`:''}`;
+ say(t);msg(t);
+ document.getElementById('pzBtns').innerHTML=`<button type="button" class="btn" onclick="pdfPop(${r.id})">◀ 다른 목록에도 등록</button><button type="button" class="btn primary" onclick="pzGo()">「${esc(k.scr)}」 열기</button>`;
+};
+const css=document.createElement('style');css.textContent=`
+#pzPop{position:fixed;inset:0;z-index:9400;background:rgba(30,40,50,.45);display:none;align-items:center;justify-content:center}#pzPop.on{display:flex}
+#pzPop .pzbox{width:min(860px,96vw);max-height:90vh;display:flex;flex-direction:column;background:#fff;border:1px solid #5f7080;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+#pzPop .pzh{height:32px;display:flex;align-items:center;padding:0 6px 0 12px;font-weight:700;color:#fff;background:linear-gradient(#5f7f9f,#3f5f7d)}
+#pzPop .pzh .x{margin-left:auto;width:26px;height:22px;border:1px solid #b04a4a;background:#c9484a;color:#fff;cursor:pointer}
+#pzPop .pzb{flex:1;min-height:0;display:flex;flex-direction:column;padding:12px;gap:10px}
+#pzPop .pzsum{line-height:1.7;white-space:normal}#pzPop .ok{color:#2e7d32}#pzPop .out{color:#b26a00}
+#pzPop .pzpick{display:flex;gap:10px;flex-wrap:wrap}
+#pzPop .btn.big{flex:1 1 220px;height:auto;min-height:64px;padding:10px 12px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-size:13.5px;font-weight:700;text-align:left;white-space:normal}
+#pzPop .btn.big small{font-weight:400;color:#6b7a87;font-size:11.5px}
+#pzPop .pzopt{display:flex;gap:5px;align-items:center;white-space:normal}#pzPop .pzopt small{color:#7c8993}
+#pzPop .pztbl{flex:1;min-height:120px;overflow:auto;border:1px solid #c5d0d8}
+#pzPop table{min-width:0;width:100%}#pzPop th,#pzPop td{height:24px}#pzPop tr.o td{color:#8b98a3}
+#pzPop .pzf{display:flex;gap:6px;align-items:center;padding:8px 10px;border-top:1px solid #d5dde3;background:#f6f8fa}
+#pzPop .pzf #pzMsg{flex:1;color:#1d5da3;font-weight:700;white-space:normal}#pzPop .pzf #pzBtns{display:flex;gap:6px}
+`;document.head.appendChild(css);
+})();
+</script>
+<script src="mes_ctx.js?v=306"></script>
+</body></html>
