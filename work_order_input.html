@@ -50,6 +50,7 @@ table{border-collapse:collapse;min-width:1220px;width:100%;table-layout:fixed}th
 .lkcell .lkbtn{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:16px;height:18px;border:1px solid #b9c3cb;background:#eef2f5;cursor:pointer;font-size:10px;line-height:1;padding:0}
 .lkcell .lkbtn:hover{background:#fff}
 </style>
+<script src="mes_view.js?v=422" data-base></script><!-- v415: 모바일 보기 -->
 </head>
 <body>
 <div class="screen">
@@ -106,7 +107,7 @@ let jobs=[], view=[], selJob=null, dets=[];
 const TBL='work_order_details';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=v=>v==null||v===''?'':Number(v).toLocaleString('ko-KR');
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>new Date().toLocaleDateString('sv-SE');
 const online=()=>!!(window.MESDB&&MESDB.online);
 const me=()=>{try{const a=window.MES_AUTH||window.parent.MES_AUTH;return a&&(a.name||a.user_name)||''}catch(e){return ''}};
 function setMessage(t){document.getElementById('message').textContent=t}

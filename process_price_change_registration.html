@@ -19,7 +19,8 @@ table{border-collapse:collapse;min-width:1040px;width:100%;table-layout:fixed}th
 @media(max-width:1400px){.formrow{grid-template-columns:78px minmax(0,1fr) 78px minmax(0,1fr)}}
 @media(max-width:880px){.formrow{grid-template-columns:78px minmax(0,1fr)}}
 .formrow>*{min-width:0}
-</style></head><body><div class="screen">
+</style><script src="mes_view.js?v=422" data-base></script><!-- v415: 모바일 보기 -->
+</head><body><div class="screen">
 <div class="title"><h1>공정단가변동 등록</h1></div>
 <section class="form">
  <div class="formrow"><div class="label">등록일</div><input type="date" id="regDate" class="field" value="2026-08-22"><div class="label">담당자</div><input id="registrant" class="field"><div class="label">가공공정그룹</div><select id="group" class="field"><option>설계</option><option>가공</option><option>조립</option></select><div class="label">가공공정</div><input id="process" class="field"></div>
@@ -69,7 +70,7 @@ async function save(){
   vendor_name:(await nameOf('vendors','vendor_code','vendor_name',vendor.value.trim()))||(selRow&&selRow.vendor_code===vendor.value.trim()?selRow.vendor_name:vendor.value.trim()),
   unit_price:Number(price.value)||0,registered_by:registrant.value.trim()||null,
   manager_name:registrant.value.trim()||null,
-  registered_date:regDate.value||new Date().toISOString().slice(0,10),
+  registered_date:regDate.value||new Date().toLocaleDateString('sv-SE'),
   effective_date:effective.value};
  if(selRow&&selRow.row_no!=null)row.row_no=Number(selRow.row_no);
  try{await MESDB.table('process_price_changes').upsert(row,'row_no');

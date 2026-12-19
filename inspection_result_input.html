@@ -41,6 +41,7 @@ html[data-mw="xl"] .formgrid,html[data-mw="lg"] .formgrid,html[data-mw="md"] .fo
 html[data-mw="xl"] .formgrid .wide,html[data-mw="lg"] .formgrid .wide,html[data-mw="md"] .formgrid .wide{grid-column:2/5}
 .field,.formgrid input,.formgrid select{min-width:0;max-width:100%}
 </style>
+<script src="mes_view.js?v=422" data-base></script><!-- v415: 모바일 보기 -->
 </head>
 <body>
 <div class="screen">
@@ -106,7 +107,7 @@ html[data-mw="xl"] .formgrid .wide,html[data-mw="lg"] .formgrid .wide,html[data-
 let LINES=[], CATS=[], ITEMS=[], RESULTS=[], DETAILS=[], EMPS=[];
 let view=[], sel=-1, sheet=[];
 
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>new Date().toLocaleDateString('sv-SE');
 const esc=v=>String(v??'').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
 const rowsOf=d=>Array.isArray(d)?d:(d&&d.rows)||[];
 /* 발주 카테고리 → 검사구분 */

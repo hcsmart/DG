@@ -19,7 +19,8 @@ tbody tr.sel td.b,tbody tr.sel td.w{background:#2d75b7;color:#fff}
 @media(max-width:880px){.gridbox{margin:0 6px}.searchline{margin:0 6px;padding:4px 6px}.detail{margin:5px 6px 0}
 .title{height:auto;min-height:44px;padding:7px 8px 5px}.title h1{font-size:17px}.title small{display:block;margin:2px 0 0;font-size:10px}
 .searchline input,.searchline select{font-size:16px;height:34px}.foot{height:auto;min-height:43px;flex-wrap:wrap;padding:6px}.btn{height:34px;min-width:56px}.foot .msg{margin-left:0;flex:1 0 100%;order:9}}
-</style></head>
+</style><script src="mes_view.js?v=422" data-base></script><!-- v415: 모바일 보기 -->
+</head>
 <body><div class="screen">
 <div class="title"><h1>에러로그 <small>화면 실행 중 발생한 오류가 자동으로 기록됩니다. (디버깅용)</small></h1></div>
 <div class="searchline">
@@ -53,7 +54,7 @@ tbody tr.sel td.b,tbody tr.sel td.w{background:#2d75b7;color:#fff}
 let data=[],view=[],selId=null;
 function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function msg(t){message.textContent=t}
-function when(v){return String(v??'').replace('T',' ').slice(0,19)}
+function when(v){if(!v)return '';const d=new Date(v);return isNaN(d)?String(v):d.toLocaleString('sv-SE')}   /* v427: 한국 시간(그 PC 시간대)으로 표시 */
 
 async function load(){
   try{
@@ -68,7 +69,7 @@ async function load(){
 function search(){
   const f=dt_f.value,t=dt_t.value,lv=flv.value,pg=fpg.value,us=fus.value.trim(),kw=q.value.trim().toLowerCase();
   view=data.filter(r=>{
-    const d=String(r.occurred_at||'').slice(0,10);
+    const d=when(r.occurred_at).slice(0,10);
     if(f&&d<f)return false;
     if(t&&d>t)return false;
     if(lv&&r.level!==lv)return false;
@@ -134,7 +135,7 @@ function exportCsv(){
     r.user_name||r.user_key,r.source,r.message,r.detail].map(q1).join(','))).join('\r\n');
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));
-  a.download='error_log_'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+  a.download='error_log_'+new Date().toLocaleDateString('sv-SE')+'.csv';a.click();
 }
 ['dt_f','dt_t','flv','fpg','fus'].forEach(id=>document.getElementById(id).addEventListener('change',search));
 q.addEventListener('keydown',e=>{if(e.key==='Enter')search()});

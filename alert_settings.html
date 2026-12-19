@@ -35,7 +35,8 @@ th{position:sticky;top:0;background:#eef3f8;text-align:center;white-space:nowrap
 .tag{display:inline-block;padding:0 6px;border-radius:9px;font-size:11px;line-height:17px}.tag.qr{background:#dbeaf8;color:#1a4f7a}.tag.plan{background:#ffe9c2;color:#8a4f08}.tag.req{background:#e6ddfb;color:#4b2a8a}
 @media(max-width:760px){.wrap{grid-template-columns:1fr;padding:8px 6px}.card .bd,.pincard .bd{grid-template-columns:1fr}.card .bd label.k,.pincard .bd label.k{text-align:left}.title h1{font-size:18px}
  .hist td:nth-child(5),.hist th:nth-child(5){display:none}}
-</style></head><body><div class="screen">
+</style><script src="mes_view.js?v=422" data-base></script><!-- v415: 모바일 보기 -->
+</head><body><div class="screen">
 <div class="title"><h1>알림등록</h1><small>앱 상단 🔔 알림과 휴대폰 ntfy 알림을 설정합니다. — 가공 공정 도면 QR 등록 · QR 작업 PIN · 제작계획 목표 대비 지연 · 수정요청</small></div>
 <div class="wrap">
  <!-- QR -->
@@ -66,7 +67,7 @@ th{position:sticky;top:0;background:#eef3f8;text-align:center;white-space:nowrap
  <section class="card" data-kind="plan_delay">
   <h2>⚠ 제작계획 목표 대비 지연<label class="sw"><input type="checkbox" data-f="enabled"> 사용</label></h2>
   <div class="bd">
-   <div class="note">제작계획등록 EVENT 표에서 <b>가능일정</b>이 <b>목표일정</b>보다 늦은 단계를 알립니다. 관리제번 단위로 한 번만 알리고, 날짜가 바뀌면 다시 알립니다. 제작계획을 저장할 때와 매일 아침 8시에 점검합니다.</div>
+   <div class="note">제작계획등록 EVENT 표에서 <b>완료일정</b>이 <b>목표일정</b>보다 늦은 단계를 알립니다. 관리제번 단위로 한 번만 알리고, 날짜가 바뀌면 다시 알립니다. 제작계획을 저장할 때와 매일 아침 8시에 점검합니다.</div>
    <label class="k">단계</label><div class="v">
     <label><input type="checkbox" data-st="receipt"> 접수</label><label><input type="checkbox" data-st="design"> 설계</label><label><input type="checkbox" data-st="machining"> 가공</label>
     <label><input type="checkbox" data-st="assembly"> 조립</label><label><input type="checkbox" data-st="tryout"> 초품(T/O)</label><label><input type="checkbox" data-st="complete"> 완료</label></div>

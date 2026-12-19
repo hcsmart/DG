@@ -8,7 +8,7 @@
 :root{--line:#9daab6;--line2:#c5ced6;--ink:#344758}
 *{box-sizing:border-box}html,body{height:100%;margin:0}body{font-family:"Malgun Gothic","맑은 고딕",Arial,sans-serif;font-size:12px;color:var(--ink);background:#fff;overflow:hidden}button,input,select{font:inherit;color:inherit}
 .screen{height:100%;display:flex;flex-direction:column}.title{height:46px;padding:9px 14px 4px;border-bottom:2px solid #3977ad;display:flex;align-items:center;gap:14px}.title h1{margin:0;font-size:21px;font-weight:500;color:#4b5b69}.title h1:before{content:'◯';margin-right:6px;color:#8795a1}.title .plant{margin-left:auto;display:flex;align-items:center;gap:6px;color:#6b7885}
-.filters{padding:7px 14px;border-bottom:1px solid var(--line2);background:#fafbfc;display:flex;gap:6px;align-items:center}.label{font-weight:700;min-width:44px}.field{height:27px;border:1px solid #b7c2cb;background:#fff;padding:0 7px;outline:none}.field:focus{border-color:#4e88bb}
+.filters{padding:7px 14px;border-bottom:1px solid var(--line2);background:#fafbfc;display:flex;gap:6px;align-items:center}.filters>.btn,.filters>.label{white-space:nowrap;flex-shrink:0}/* v423: PC 폭이 좁을 때 [신규진행][차수 관리]·'최종완료' 글자가 두 줄로 잘리던 것 */.label{font-weight:700;min-width:44px}.field{height:27px;border:1px solid #b7c2cb;background:#fff;padding:0 7px;outline:none}.field:focus{border-color:#4e88bb}
 .panes{display:grid;grid-template-columns:1.15fr 1.6fr .62fr;   /* v115: 자재표 리스트 ↔ 협력업체리스트 자리 교체 */gap:6px;padding:7px 14px 0;height:210px}
 .box{border:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:#fff}.box-title{height:24px;display:flex;align-items:center;justify-content:center;background:linear-gradient(#deebf5,#caddea);border-bottom:1px solid var(--line);font-weight:700;color:#536677}
 .tablewrap{flex:1;min-height:0;overflow:auto}table{border-collapse:collapse;width:100%;table-layout:fixed}th,td{height:24px;padding:0 5px;border-right:1px solid var(--line2);border-bottom:1px solid var(--line2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}th{position:sticky;top:0;z-index:2;text-align:center;background:linear-gradient(#dbe9f4,#c7d9e8);color:#405266;font-weight:700}tbody tr:hover td{background:#edf6fd}tbody tr.sel td{background:#2e78bd;color:#fff}.c{text-align:center}.r{text-align:right}
@@ -55,6 +55,7 @@ input.cell[type=date]{width:100%;min-width:142px;text-align:center;padding:0 2px
 input.cell,tr.sel input.cell,tr:hover input.cell{color:#22303a;background:#fff;-webkit-text-fill-color:#22303a}
 input.cell.wtman{background:#fffbe6;border-color:#d4ad3f;font-weight:700}
 </style>
+<script src="mes_view.js?v=422" data-base data-tap="#bomBody tr"></script><!-- v412: 모바일 보기 -->
 </head>
 <body>
 <div class="screen">
@@ -218,7 +219,7 @@ function search(){applyFilter();
  if(typeof loadJobs==='function'){try{loadJobs(true)}catch(e){}}}
 async function pushDown(){const j=jobView[jobIdx];if(!j)return;const picks0=[...bomBody.querySelectorAll('input:checked')].map(x=>j.bom[Number(x.dataset.i)]);const oldP=picks0.filter(b=>b&&b.old);if(oldP.length)msg(`이전 차수 줄은 발주할 수 없습니다: ${[...new Set(oldP.map(b=>b.part+' '+b.cyc+'차'))].join(', ')} — 아래 현재 차수 줄에서 하세요.`);const endP=picks0.filter(b=>b&&!b.old&&window.MESCYCLE&&MESCYCLE.isEnded(b.part,b.cyc));if(endP.length)msg(`종료된 차수는 발주할 수 없습니다: ${[...new Set(endP.map(b=>b.part+' '+b.cyc+'차'))].join(', ')} — 다시 하려면 [신규진행]으로 새 차수를 시작하세요.`);const picks=picks0.filter(b=>b&&!b.old&&!(window.MESCYCLE&&MESCYCLE.isEnded(b.part,b.cyc))).filter(b=>!(b.oq>0&&!(b.rem>0)));if(!picks.length)return msg('자재표에서 발주할 품번을 선택하세요. (발주완료 품번은 제외됩니다)');const vens=pickedVendors();
  if(!vens.length)return msg('협력업체리스트에서 발주할 업체를 선택하세요.');
- const d=reqDate.value||new Date().toISOString().slice(0,10);
+ const d=reqDate.value||new Date().toLocaleDateString('sv-SE');
  const combos=[];for(const v of vens)for(const b of picks)combos.push({v,b});
  /* 중복 방지: 같은 업체·제번·공정·품번이 이미 요청 리스트에 있으면 추가하지 않는다.
     수량을 늘리려면 리스트의 발주수량 칸에서 수정한다. */
@@ -230,7 +231,7 @@ async function pushDown(){const j=jobView[jobIdx];if(!j)return;const picks0=[...
   if(have.has(k)){dup.unshift(combos[i].b.part);combos.splice(i,1)}else have.add(k);
  }
  if(!combos.length){renderReq();return msg(`이미 요청 리스트에 있어 추가하지 않았습니다: ${[...new Set(dup)].join(', ')} — 아래 구매요청 리스트에서 수량·입고요구일을 수정하거나 [요청삭제] 후 다시 추가하세요.`)};
- combos.forEach(({v,b})=>{const dims=String(b.spec).split(/[*xX×]/).map(Number);REQ.push({no:REQ.length?Math.max(...REQ.map(r=>r.no))+1:1,vendor:v,job:j.job,proc:j.proc,part:b.part,cyc:bomCyc(b),name:b.name,mat:b.mat,shape:b.shape||'',design:b.spec,th:dims[0]||null,w:dims[1]||null,l:dims[2]||null,qty:b.qty,ord:(b.rem!=null&&b.rem>0?b.rem:b.qty),wt:null,stdPrice:0,buyPrice:0,price:0,amount:0,odate:new Date().toISOString().slice(0,10),rdate:d,att:b.att,remark:''})});
+ combos.forEach(({v,b})=>{const dims=String(b.spec).split(/[*xX×]/).map(Number);REQ.push({no:REQ.length?Math.max(...REQ.map(r=>r.no))+1:1,vendor:v,job:j.job,proc:j.proc,part:b.part,cyc:bomCyc(b),name:b.name,mat:b.mat,shape:b.shape||'',design:b.spec,th:dims[0]||null,w:dims[1]||null,l:dims[2]||null,qty:b.qty,ord:(b.rem!=null&&b.rem>0?b.rem:b.qty),wt:null,stdPrice:0,buyPrice:0,price:0,amount:0,odate:new Date().toLocaleDateString('sv-SE'),rdate:d,att:b.att,remark:''})});
  /* v39: 중량(설계치수 기준)과 자재 단가를 자동 산출해 발주금액을 채운다.
     금액이 없으면 입고확정을 해도 제조원가에 원재료비가 0으로 잡힌다. */
  if(window.MESPRICE){
@@ -328,7 +329,7 @@ async function a4Pdf(){
  }catch(e){msg('PDF 저장 실패: '+String(e.message||e).slice(0,120))}
 }
 function printOrder(){const ids=[...reqBody.querySelectorAll('input:checked')].map(x=>Number(x.dataset.no));const rows=ids.length?REQ.filter(r=>ids.includes(r.no)):REQ.slice(0,1);if(!rows.length)return msg('출력할 행이 없습니다.');const j=jobView[jobIdx]||JOBS[0];const v=rows[0].vendor;
-const today=new Date().toISOString().slice(0,10);
+const today=new Date().toLocaleDateString('sv-SE');
 preview.classList.add('on');
 const n=a4Build(docArea,{title:'원재료 발주서',cols:9,
  head:`<h2>원재료 발주서</h2>
@@ -342,7 +343,7 @@ A4NAME=`원재료발주서_${rows[0].job}_${v||''}_${today}.pdf`.replace(/[\\/:*
 msg(`원재료 발주서를 A4 ${n}장으로 만들었습니다. [PDF 저장] 또는 [인쇄]를 누르세요.`)}
 function exportCsv(){const out=[['협력업체','제번','공정','품번','부품명','재질','설계치수','두께','가로','세로','수량','발주수량','발주일','입고요구일'],...REQ.map(r=>[r.vendor,r.job,r.proc,r.part,r.name,r.mat,r.design,r.th,r.w,r.l,r.qty,r.ord,r.odate,r.rdate])];const csv='\ufeff'+out.map(a=>a.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='material_order_input.csv';a.click();URL.revokeObjectURL(a.href)}
 function msg(t){message.textContent=t}
-reqDate.value=new Date().toISOString().slice(0,10);renderJobs();renderVendors();renderBom();renderReq();
+reqDate.value=new Date().toLocaleDateString('sv-SE');renderJobs();renderVendors();renderBom();renderReq();
 
 /* v30: 제번 리스트는 job_pool 뷰, 자재표는 partlist_materials(PartList)에서 로드
    — page_state 스냅샷에 갇혀 신규 수주/신규 PartList가 반영되지 않던 문제 해결 */
@@ -519,7 +520,7 @@ try{MESJOB.attach("jobQ",{onPick:()=>{try{onJobPick()}catch(e){}}})}catch(e){}
 });
 </script>
 <script src="mes_mail.js?v=174"></script>
-<script src="mes_cycle.js?v=227"></script><script src="mes_ordctx.js?v=321"></script>
+<script src="mes_cycle.js?v=427"></script><script src="mes_ordctx.js?v=321"></script>
 <script>
 /* v227: 차수 관리 — 체크한 품번(없으면 전체)의 차수 취소·종료 */
 async function cycManage(){const j=jobView[jobIdx];if(!j||!(j.bom0||[]).length)return msg('제번을 선택해 자재표를 먼저 조회하세요.');
