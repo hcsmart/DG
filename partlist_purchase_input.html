@@ -49,7 +49,7 @@ tbody tr.new td{color:#1d4f86}
 .xfile select{height:26px;border:1px solid #aeb9c3}
 #xStrike{font-size:11px;color:#8a3a3a;margin:4px 0 0}
 body.drag-on .screen{outline:3px dashed #2f75b5;outline-offset:-6px}
-</style><script src="mes_view.js?v=422" data-base data-tap="tbody tr"></script><!-- v415: 모바일 보기 -->
+</style><script src="mes_view.js?v=422" data-base data-tap="tbody tr"></script><script src="mes_plxl.js?v=429"></script><!-- v415: 모바일 보기 -->
 </head><body><div class="screen">
 <div class="title"><h1>PartList 등록(구매품)</h1><small>설계관리 · PARTLIST</small></div>
 
@@ -496,7 +496,11 @@ async function xlsFile(file){
    });
   }
   if(!sheets.length)throw new Error('읽을 수 있는 시트가 없습니다.');
-  sheets.forEach(sh=>{sh.job=xFindJob(sh.grid);sh.ok=xHasHead(sh.grid)});
+  /* v429: 동구기업 PART LIST(구매품PL) 양식이면 표준 열로 바꿔 읽는다 — 첨부(제조사)→MAKER, "도면"→비고 (mes_plxl.js) */
+  let dgMat=0;
+  sheets.forEach(sh=>{const n=window.MESPLXL&&MESPLXL.norm(sh.grid);if(!n)return;if(n.kind!=='pur'){dgMat++;return}sh.dgJob=n.job||MESPLXL.jobOfName(nm);sh.grid=n.grid});
+  if(dgMat&&!sheets.some(sh=>sh.dgJob!=null))throw new Error('원재료 PART LIST 파일입니다 — 「PartList 등록(원재료)」 화면에 끌어다 놓으세요.');
+  sheets.forEach(sh=>{sh.job=sh.dgJob||xFindJob(sh.grid);sh.ok=xHasHead(sh.grid)});
   XF={name:nm,kind:ext,sheets,cur:0};
   const cj=curJobNo();
   let pick=sheets.findIndex(sh=>sh.ok&&cj&&sh.job&&(sh.job===cj||sh.job.startsWith(cj)));
