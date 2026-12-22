@@ -20,7 +20,7 @@ IPTK MES 도면변환 프로그램 (사무실 PC 에서 실행)  — v358
 import argparse, configparser, csv, io, json, math, os, re, shutil, socket, subprocess, sys, tempfile, threading, time, traceback, zipfile
 from datetime import datetime, timezone
 
-VERSION = "371"
+VERSION = "441"
 DEFAULT_BASE = "https://hcsmart.github.io/DG/tools/dwg_agent"   # 자동 업데이트를 받아 올 곳 (config.ini 의 base 가 있으면 그것)
 HERE = os.path.dirname(os.path.abspath(__file__))
 PART_RE = re.compile(r"^[A-Z]\d{2}[A-Z]$")
@@ -509,6 +509,145 @@ def find_frames(msp, cache):
     return out
 
 
+# ───────────────────────── 취소도면 (v437) ─────────────────────────
+def _segments(e):
+    """엔티티의 직선 조각 [(x0,y0,x1,y1)] — LINE · 폴리선의 곧은 변"""
+    t = e.dxftype()
+    try:
+        if t == "LINE":
+            a, b = e.dxf.start, e.dxf.end
+            return [(a.x, a.y, b.x, b.y)]
+        if t == "LWPOLYLINE":
+            pts = [(p[0], p[1], p[4]) for p in e.get_points("xyseb")]
+            closed = e.closed
+        elif t == "POLYLINE":
+            pts = [(v.dxf.location.x, v.dxf.location.y, v.dxf.get("bulge", 0) or 0) for v in e.vertices]
+            closed = e.is_closed
+        else:
+            return []
+        n = len(pts)
+        out = []
+        for i in range(n if closed else n - 1):
+            p, q = pts[i], pts[(i + 1) % n]
+            if abs(p[2]) < 1e-9:   # 호(bulge)가 아닌 곧은 변만
+                out.append((p[0], p[1], q[0], q[1]))
+        return out
+    except Exception:
+        return []
+
+
+def cancel_mark(msp, box, frame_ent, cache):
+    """도곽을 가로지르는 대각선(／ ＼) 이나 X 표시가 있으면 취소도면이다 (사용자 지시, v437).
+    대각선 = 도곽 가로·세로를 각각 45% 넘게 건너가는 곧은 선 한 줄 (도곽 밖으로 12% 까지 삐져나와도 인정).
+    → "X" (양쪽 방향 다 있음) · "대각선" (한쪽만) · None (취소 표시 없음)"""
+    mx, my = box.w * 0.12, box.h * 0.12
+    up = down = False
+
+    def look(segs):
+        nonlocal up, down
+        for x0, y0, x1, y1 in segs:
+            dx, dy = x1 - x0, y1 - y0
+            if abs(dx) < box.w * 0.45 or abs(dy) < box.h * 0.45:
+                continue
+            if not (box.x0 - mx <= min(x0, x1) and max(x0, x1) <= box.x1 + mx and box.y0 - my <= min(y0, y1) and max(y0, y1) <= box.y1 + my):
+                continue
+            if dx * dy > 0:
+                up = True
+            else:
+                down = True
+
+    for e in msp:
+        if e is frame_ent:
+            continue
+        t = e.dxftype()
+        if t in ("LINE", "LWPOLYLINE", "POLYLINE"):
+            if t != "LINE":
+                b = ebox(e, cache)
+                if b is None or b.w < box.w * 0.45 or b.h < box.h * 0.45:
+                    continue
+            look(_segments(e))
+        elif t == "INSERT":   # 취소 표시를 블록으로 넣은 도면 — 도곽 크기만 한 블록만 펼쳐 본다
+            b = ebox(e, cache)
+            if b is None or b.w < box.w * 0.45 or b.h < box.h * 0.45:
+                continue
+            if not (box.x0 - mx <= b.x0 and b.x1 <= box.x1 + mx and box.y0 - my <= b.y0 and b.y1 <= box.y1 + my):
+                continue
+            try:
+                for v in e.virtual_entities():
+                    look(_segments(v))
+            except Exception:
+                continue
+        if up and down:
+            break
+    return "X" if (up and down) else ("대각선" if (up or down) else None)
+
+
+# 표제란 칸 이름 — CORE 는 표제란에만 있는 이름, 나머지는 개정표 등에도 있을 수 있는 이름
+TITLE_CORE = re.compile(r"TITLE|MAT'?L|MATERIAL|SCALE|SIZE|(PART|DWG|DRAWING|DRW|MOLD|DIE|TOOL|JOB)[ .]*(NO|NAME|NUMBER)|품\s*명|품\s*번|도\s*명|도\s*번|재\s*질|척\s*도|금형\s*번호|규\s*격")
+TITLE_SUB = re.compile(r"^(DATE|DRAWN|DRAW|DESIGN(ED)?|DESIGNER|CHECK(ED)?|APPROVED?|APP'?D|CHK'?D|DWN|Q'?TY|QUANTITY|UNIT|REV(ISION)?|HEAT.*|HARDNESS|HRC|MODEL|CUSTOMER|REMARKS?|SHEET|PROJECT(ION)?|NAME|설\s*계|제\s*도|검\s*도|승\s*인|수\s*량|날\s*짜|일\s*자|단\s*위|열\s*처\s*리|투\s*상.*|비\s*고)\b", re.I)
+
+
+def title_cancel_mark(msp, box, frame_ent, cache, texts):
+    """표제란 위에 그은 사선·X 표시 (사용자 지시, v439) — 도곽 전체를 가로지르지 않아도 취소도면이다.
+    기울어진 곧은 선 한 줄이 지나가는 범위 안에 표제란 칸 이름이 3개 이상(표제란에만 있는 이름 1개 이상) 있으면 표제란을 그은 것으로 본다.
+    투상법 기호·빈 칸 사선·부품 형상의 사선은 칸 이름을 덮지 않으므로 걸리지 않는다.
+    → "표제란 X" · "표제란 사선" · None"""
+    labs = []
+    for t, x, y in texts:
+        u = t.strip().upper()
+        if len(u) > 30:   # 긴 주석 문장은 칸 이름이 아니다
+            continue
+        core = bool(TITLE_CORE.search(u))
+        if core or TITLE_SUB.match(u):
+            labs.append((x, y, core))
+    if len(labs) < 3:
+        return None
+    mw, mh = box.w * 0.06, box.h * 0.025   # 이보다 작은 선은 기호·칸 하나짜리 사선
+    tol = max(box.w, box.h) * 0.004
+    up = down = False
+
+    def covers(x0, y0, x1, y1):
+        hit = [c for x, y, c in labs if x0 - tol <= x <= x1 + tol and y0 - tol <= y <= y1 + tol]
+        return len(hit) >= 3 and any(hit)
+
+    def look(segs):
+        nonlocal up, down
+        for x0, y0, x1, y1 in segs:
+            dx, dy = x1 - x0, y1 - y0
+            if abs(dx) < mw or abs(dy) < mh:
+                continue
+            a, b, c, d = min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)
+            if a < box.x0 - box.w * 0.12 or c > box.x1 + box.w * 0.12 or b < box.y0 - box.h * 0.12 or d > box.y1 + box.h * 0.12:
+                continue
+            if covers(a, b, c, d):
+                if dx * dy > 0:
+                    up = True
+                else:
+                    down = True
+
+    for e in msp:
+        if e is frame_ent:
+            continue
+        t = e.dxftype()
+        if t == "LINE":
+            look(_segments(e))
+        elif t in ("LWPOLYLINE", "POLYLINE", "INSERT"):
+            b = ebox(e, cache)
+            if b is None or b.w < mw or b.h < mh or not covers(b.x0, b.y0, b.x1, b.y1):
+                continue
+            if t != "INSERT":
+                look(_segments(e))
+                continue
+            try:
+                for v in e.virtual_entities():
+                    look(_segments(v))
+            except Exception:
+                continue
+        if up and down:
+            break
+    return "표제란 X" if (up and down) else ("표제란 사선" if (up or down) else None)
+
+
 def texts_in(msp, box, cache):
     """도곽 안의 글자 (블록 속성·블록 안 글자 포함): (문자열, x, y)"""
     res = []
@@ -578,6 +717,100 @@ def render_pdf(doc, layout, box, filt, dest, paper_name):
     ax.axis("off")
     fig.savefig(dest, format="pdf", facecolor="white")
     plt.close(fig)
+
+
+# ───────────────────────── 제품형상 (v441) ─────────────────────────
+def _alnum(s):
+    return re.sub(r"[^A-Z0-9]", "", str(s or "").upper())
+
+
+def is_layout_sheet(texts):
+    """표제란에 LAY OUT(제품 그림 장) 이라고 적힌 도곽인가"""
+    return any(re.sub(r"\s+", "", s.upper()) in ("LAYOUT", "LAY-OUT") for s, _, _ in texts)
+
+
+def layout_score(texts, job, src_name):
+    """여러 LAY OUT 장 가운데 이 도면(파일 이름·제번)의 것일수록 높은 점수"""
+    stem = _alnum(os.path.splitext(os.path.basename(src_name or ""))[0])
+    jb = _alnum(job)
+    best = 0
+    for s, _, _ in texts:
+        for tok in re.split(r"[\s,/()\[\]]+", s.upper()):
+            t = _alnum(tok)
+            if len(t) < 5:
+                continue
+            if stem and (t == stem or (len(t) >= 6 and stem.startswith(t))):
+                best = max(best, 3)
+            elif jb and (t == jb or t.startswith(jb) or (len(t) >= 6 and jb.startswith(t))):
+                best = max(best, 2)
+    return best
+
+
+def product_views(views, box):
+    """LAY OUT 장의 뷰 묶음에서 제품(마지막 공정) 평면도와 그 옆·아래의 측면도를 고른다.
+    평면도 = 도곽 폭의 25%·높이의 8% 를 넘는 묶음. 읽는 순서(위→아래, 왼쪽→오른쪽)로 마지막 것이 완성 제품이다."""
+    plans = [v for v in views if v[0].w >= box.w * 0.25 and v[0].h >= box.h * 0.08]
+    if not plans:
+        return None
+    low = min(v[0].y0 for v in plans)
+    row = [v for v in plans if v[0].y0 - low < v[0].h * 0.5]
+    plan = max(row, key=lambda v: v[0].x0)
+    pb = plan[0]
+    pick = [plan]
+    for v in views:
+        b = v[0]
+        if v is plan or len(v[1]) < 3:
+            continue
+        ox = min(b.x1, pb.x1) - max(b.x0, pb.x0)
+        oy = min(b.y1, pb.y1) - max(b.y0, pb.y0)
+        below = b.h < pb.h * 0.35 and ox >= b.w * 0.7 and b.w >= pb.w * 0.5 and 0 <= pb.y0 - b.y1 < pb.h
+        side = b.w < pb.w * 0.2 and oy >= b.h * 0.7 and b.h >= pb.h * 0.5 and 0 <= b.x0 - pb.x1 < pb.w * 0.5
+        if below or side:
+            pick.append(v)
+    return pick
+
+
+def render_shape(doc, layout, picks, dest, cache=None):
+    """고른 뷰만 흰 바탕에 그려 PNG 로 (제작진행현황 「제품형상」 칸에 들어갈 그림) + 목록용 미리보기 dest.t.jpg"""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from ezdxf.addons.drawing import RenderContext, Frontend
+    from ezdxf.addons.drawing.matplotlib import MatplotlibBackend
+    from ezdxf.addons.drawing.config import Configuration, ColorPolicy, BackgroundPolicy
+    ids = set()
+    for _, ents in picks:
+        ids.update(id(e) for e in ents)
+    if cache is not None:   # 뷰 안에 든 구멍(원·블록) 등 실선 묶음에서 빠진 도형도 함께 그린다 (글자·치수는 제외)
+        for e in layout:
+            if id(e) in ids or e.dxftype() not in GEOM_TYPES | {"INSERT"}:
+                continue
+            b = ebox(e, cache)
+            if b is not None and any(v[0].contains(b, tol=0.5) for v in picks):
+                ids.add(id(e))
+    x0 = min(v[0].x0 for v in picks); y0 = min(v[0].y0 for v in picks)
+    x1 = max(v[0].x1 for v in picks); y1 = max(v[0].y1 for v in picks)
+    w, h = max(x1 - x0, 1e-6), max(y1 - y0, 1e-6)
+    m = max(w, h) * 0.04
+    fw = 9.0
+    fh = max(1.5, min(9.0, fw * (h + 2 * m) / (w + 2 * m)))
+    fig = plt.figure(figsize=(fw, fh), dpi=120)
+    ax = fig.add_axes([0, 0, 1, 1])
+    cfg = Configuration(color_policy=ColorPolicy.BLACK, background_policy=BackgroundPolicy.WHITE, lineweight_scaling=1.6, min_lineweight=0.5)
+    Frontend(RenderContext(doc), MatplotlibBackend(ax), config=cfg).draw_layout(layout, finalize=True, filter_func=lambda e: id(e) in ids)
+    ax.set_xlim(x0 - m, x1 + m)
+    ax.set_ylim(y0 - m, y1 + m)
+    ax.set_aspect("equal", adjustable="box")
+    ax.axis("off")
+    fig.savefig(dest, format="png", facecolor="white")
+    plt.close(fig)
+    try:   # 목록용 작은 그림 (웹의 미리보기 규칙과 같은 이름: 원본 + .t.jpg)
+        from PIL import Image
+        im = Image.open(dest).convert("RGB")
+        im.thumbnail((240, 240))
+        im.save(dest + ".t.jpg", "JPEG", quality=85)
+    except Exception:
+        pass
 
 
 # ───────────────────────── 윗면 찾기 · 2.5D ─────────────────────────
@@ -1005,7 +1238,7 @@ def safe(s):
     return re.sub(r"[^\w\-가-힣.]+", "_", str(s or "")).strip("_")[:60]
 
 
-def convert(src, job, parts_rows, out_dir, progress=None):
+def convert(src, job, parts_rows, out_dir, progress=None, src_name=None):
     """src(DWG/DXF) → out_dir 에 PDF zip · 가공용 zip. 결과 요약 dict
     v370: progress(pct, text) 를 주면 단계마다 진행률(0~100)을 알린다"""
     prog = progress or (lambda pct, text: None)
@@ -1039,9 +1272,26 @@ def convert(src, job, parts_rows, out_dir, progress=None):
             frames = [(ext, None)]
             log("도곽을 찾지 못해 도면 전체를 한 장으로 처리")
         used = {}
+        cancelled = 0
+        lay_sheets = []   # v441: 제품 그림(LAY OUT) 장 후보 — (점수, 취소 아님, 순서, 도곽, 도곽 엔티티)
         for i, (box, fe) in enumerate(frames, 1):
             prog(18 + int(67 * (i - 1) / max(1, len(frames))), "도곽 %d/%d 처리 중" % (i, len(frames)))   # v370: 18% → 85%
-            pn = part_of_frame(texts_in(msp, box, cache), box, parts) if fe is not None else None
+            sheet_texts = texts_in(msp, box, cache)
+            pn = part_of_frame(sheet_texts, box, parts) if fe is not None else None
+            # v437: 도곽에 대각선·X 표시가 있으면 취소도면 — PDF·STEP·DXF 를 만들지 않고 확인목록에만 남긴다
+            # v439: 표제란 위에만 그은 사선·X 도 취소도면 (도곽을 못 찾아 한 장으로 처리할 때도 본다)
+            cm = (cancel_mark(msp, box, fe, cache) if fe is not None else None) or title_cancel_mark(msp, box, fe, cache, sheet_texts)
+            # v441: LAY OUT 장은 제품형상 그림 후보로 모아 둔다 — X 표시(취소)가 있어도 제품 그림만은 쓴다 (사용자 지시)
+            if fe is not None and is_layout_sheet(sheet_texts):
+                lay_sheets.append((layout_score(sheet_texts, job, src_name or src), 0 if cm else 1, i, box, fe))
+            if cm:
+                cancelled += 1
+                crow = parts.get(pn or "", {})
+                rows.append({"부품": pn or ("SHEET%02d" % i), "품명": undup(crow.get("part_name") or ""), "용지": paper_of(box.w, box.h)[0], "결과": "취소도면",
+                             "두께": "", "윗면 가로": "", "윗면 세로": "", "구멍 수": "",
+                             "주의": "%s 표시 — 취소도면으로 보고 PDF·STEP·DXF 를 만들지 않음" % {"X": "도곽에 X", "대각선": "도곽에 대각선(／)", "표제란 X": "표제란에 X", "표제란 사선": "표제란에 사선(／)"}[cm]})
+                log(" ", pn or ("SHEET%02d" % i), "취소도면 (%s)" % cm)
+                continue
             key = pn or ("SHEET%02d" % i)
             used[key] = used.get(key, 0) + 1
             name = key if used[key] == 1 else "%s_%d" % (key, used[key])
@@ -1061,7 +1311,7 @@ def convert(src, job, parts_rows, out_dir, progress=None):
                 geo = frame_geometry(doc, msp, box, fe, cache)
                 views = clusters(geo, gap=max(box.w, box.h) * 0.012)
                 nums, t = spec_dims(row)
-                ftexts = texts_in(msp, box, cache)
+                ftexts = sheet_texts
                 if not nums:   # PartList 규격이 없으면 표제란 MAT'L SIZE (예: 30.00*80.00*132.00)
                     for s0, _, _ in ftexts:
                         if re.match(r"^\s*\d+(\.\d+)?\s*[*xX×]\s*\d+(\.\d+)?(\s*[*xX×]\s*\d+(\.\d+)?)?\s*$", s0):
@@ -1129,16 +1379,34 @@ def convert(src, job, parts_rows, out_dir, progress=None):
                     "STEP: 2D 도면의 윗면 외곽선과 관통 구멍을 두께만큼 올린 2.5D 솔리드입니다.\n"
                     "      포켓 깊이·카운터보어·탭·경사면·라운드 등은 반영되지 않으니 가공 전에 반드시 도면과 대조하세요.\n"
                     "DXF : 윗면(가공 윤곽) 도형을 1:1, 왼쪽 아래 원점으로 옮긴 것입니다.\n"
-                    "확인목록.csv: 부품마다 결과와 주의사항.\n")
-        prog(86, "결과 압축 중")
+                    "확인목록.csv: 부품마다 결과와 주의사항.\n"
+                    "취소도면: 도곽이나 표제란에 사선(／)·X 표시가 있는 도면은 취소도면으로 보고 PDF·STEP·DXF 를 만들지 않습니다 (확인목록에 「취소도면」으로 표시).\n")
+        # v441: 제품형상 — LAY OUT 장에서 완성 제품 그림만 뽑는다 (없으면 만들지 않음 → 제작계획등록에서 손으로 올림)
         os.makedirs(out_dir, exist_ok=True)
+        shape_png, shape_note = None, "LAY OUT(제품 그림) 장이 없어 제품형상은 만들지 않음"
+        for sc, ok, i, box, fe in sorted(lay_sheets, key=lambda x: (-x[0], -x[1], -x[2])):
+            try:
+                picks = product_views(clusters(frame_geometry(doc, msp, box, fe, cache), gap=max(box.w, box.h) * 0.012), box)
+                if not picks:
+                    shape_note = "LAY OUT 장에서 제품 그림을 찾지 못함"
+                    continue
+                shape_png = os.path.join(out_dir, "%s_제품형상.png" % safe(job))
+                render_shape(doc, msp, picks, shape_png, cache)
+                shape_note = "제품형상: LAY OUT 장(도곽 %d)%s" % (i, "" if ok else " — X 표시 장이지만 제품 그림만 사용")
+                shutil.copyfile(shape_png, os.path.join(tmp, "cad", "제품형상.png"))
+                break
+            except Exception as ex:
+                shape_png, shape_note = None, "제품형상 실패: %s" % str(ex)[:80]
+        log(" ", shape_note)
+        prog(86, "결과 압축 중")
         pz = os.path.join(out_dir, "%s_도면PDF.zip" % safe(job))
         cz = os.path.join(out_dir, "%s_가공용3D.zip" % safe(job))
         _zip(pdf_dir, pz)
         _zip(os.path.join(tmp, "cad"), cz)
         auto = sum(1 for r in rows if r["결과"].startswith("자동"))
         return {"sheets": len(rows), "step_auto": auto, "step_files": len(os.listdir(step_dir)), "dxf_files": len(os.listdir(dxf_dir)),
-                "pdf_files": len(os.listdir(pdf_dir)), "rows": rows, "pdf_zip": pz, "cad_zip": cz}
+                "pdf_files": len(os.listdir(pdf_dir)), "cancelled": cancelled, "rows": rows, "pdf_zip": pz, "cad_zip": cz,
+                "shape_png": shape_png, "shape_note": shape_note}
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -1210,6 +1478,35 @@ def parts_of(sv, job):
     return rows
 
 
+IMG_BUCKET = "mes-attach"
+
+
+def put_shape(sv, job, png):
+    """v441: 제품형상 그림을 올리고, 같은 관리제번(공정 A·B·C…)의 제작계획 가운데 제품형상이 비어 있는 줄에만 넣는다. → 넣은 줄 수"""
+    m = re.match(r"^(.*\d)([A-Z])$", str(job or "").strip().upper())
+    base = m.group(1) if m else str(job or "").strip().upper()
+    from urllib.parse import quote
+    rows = sv.get("sales_plans?select=job_no,image_url&job_no=like.%s*" % quote(base))
+    todo = [r["job_no"] for r in rows if not (r.get("image_url") or "").strip()
+            and (r["job_no"].upper() == base or re.match(r"^%s[A-Z]$" % re.escape(base), r["job_no"].upper()))]
+    if not todo:
+        return 0
+    key = re.sub(r"[^A-Za-z0-9._-]", "_", base) or "common"
+    path = "parts/%s/shape_dwg_%d.png" % (key, int(time.time() * 1000))
+    sv.upload(IMG_BUCKET, path, png, "image/png")
+    if os.path.exists(png + ".t.jpg"):
+        try:
+            sv.upload(IMG_BUCKET, path + ".t.jpg", png + ".t.jpg", "image/jpeg")
+        except Exception:
+            pass
+    url = "%s/storage/v1/object/public/%s/%s" % (sv.url, IMG_BUCKET, path)
+    n = 0
+    for jn in todo:
+        got = sv.patch("sales_plans", {"job_no": quote(jn)}, {"image_url": url}, ret=True)
+        n += len(got or [])
+    return n
+
+
 def process_one(sv):
     rs = sv.get("%s?select=*&status=eq.waiting&order=created_at&limit=1" % TABLE)
     if not rs:
@@ -1239,15 +1536,28 @@ def process_one(sv):
         src = os.path.join(tmp, "src" + ext)
         progress(2, "도면 받는 중", True)
         sv.download(BUCKET, j["src_path"], src)
-        res = convert(src, j["job_no"], parts_of(sv, j["job_no"]), os.path.join(tmp, "out"), progress)
+        res = convert(src, j["job_no"], parts_of(sv, j["job_no"]), os.path.join(tmp, "out"), progress, j.get("src_name"))
         base = "convert/%s/" % j["id"]
         progress(90, "PDF 결과 올리는 중", True)
         sv.upload(BUCKET, base + "pdf.zip", res["pdf_zip"], "application/zip")
         progress(95, "가공용 결과 올리는 중", True)
         sv.upload(BUCKET, base + "cad.zip", res["cad_zip"], "application/zip")
-        summary = {k: res[k] for k in ("sheets", "step_auto", "step_files", "dxf_files", "pdf_files")}
+        summary = {k: res[k] for k in ("sheets", "step_auto", "step_files", "dxf_files", "pdf_files", "cancelled")}
         summary["rows"] = res["rows"][:300]
         msg = "도곽 %d장 → PDF %d · STEP %d (자동 %d) · DXF %d" % (res["sheets"], res["pdf_files"], res["step_files"], res["step_auto"], res["dxf_files"])
+        if res.get("cancelled"):
+            msg += " · 취소도면 %d장 제외" % res["cancelled"]
+        summary["shape"] = res.get("shape_note") or ""
+        if res.get("shape_png"):   # v441: 제작진행현황 「제품형상」 — 비어 있는 계획에만 넣는다
+            progress(98, "제품형상 등록 중", True)
+            try:
+                n = put_shape(sv, j["job_no"], res["shape_png"])
+                summary["shape"] += " → 계획 %d건에 등록" % n if n else " → 이미 그림이 있거나 제작계획이 없어 넣지 않음"
+                if n:
+                    msg += " · 제품형상 등록"
+            except Exception as ex:
+                summary["shape"] += " → 등록 실패: %s" % str(ex)[:80]
+                log("제품형상 등록 실패(무시):", str(ex)[:120])
         sv.patch(TABLE, {"id": j["id"]}, {"status": "done", "message": msg, "pdf_path": base + "pdf.zip", "cad_path": base + "cad.zip",
                                           "summary": summary, "finished_at": now(), "progress": 100, "progress_text": "완료"})
         log("완료", msg)
