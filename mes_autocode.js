@@ -3,6 +3,7 @@
  *
  *   MESCODE.suggest(codes)            → 다음 코드 문자열 ('' 면 자동생성 부적합)
  *   MESCODE.fill(inputId, codes)      → 입력칸에 채우고 '자동' 표시를 남긴다
+ *   MESCODE.fill(inputId, codes, 'V') → 따라갈 규칙이 없으면 V001 부터 만든다 (v486, 업체 관리)
  *   MESCODE.clearAuto(inputId)        → 자동 표시 해제 (사용자가 직접 고쳤을 때)
  *
  * 설계 의도
@@ -40,9 +41,16 @@
   return mk(n);
  }
 
- function fill(inputId,codes){
+ /* v486: 기존 코드가 '동구'·'LG전자' 같은 이름이라 따라갈 규칙이 없을 때 쓰는 기본 번호 (접두어+3자리) */
+ function byPrefix(prefix,codes){
+  let m=0;
+  for(const c of codes||[]){const g=RE.exec(String(c==null?'':c).trim());if(g&&g[1].toUpperCase()===prefix.toUpperCase())m=Math.max(m,parseInt(g[2],10))}
+  return prefix+String(m+1).padStart(3,'0');
+ }
+
+ function fill(inputId,codes,prefix){
   const el=document.getElementById(inputId);if(!el)return '';
-  const next=suggest(codes);
+  const next=suggest(codes)||(prefix?byPrefix(prefix,codes):'');
   if(!next){el.value='';el.removeAttribute('data-auto');el.style.color='';el.title='';return ''}
   el.value=next;el.setAttribute('data-auto','1');
   el.style.color='#2c6ca8';
