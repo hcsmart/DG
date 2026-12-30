@@ -94,6 +94,10 @@ html[data-mw="xs"] .formgrid{grid-template-columns:84px minmax(0,1fr)}
 @media(min-width:1241px){.formgrid .wide{grid-column:4/-1}}
 html[data-mw="xl"] .formgrid .wide,html[data-mw="lg"] .formgrid .wide{grid-column:4/-1}
 html[data-mw="md"] .formgrid .wide,html[data-mw="sm"] .formgrid .wide,html[data-mw="xs"] .formgrid .wide{grid-column:auto}
+/* v489: 한 줄 4칸 고정 — 화면을 열 때의 폭으로 3칸에 굳어 생성제번·아이템·납기예정일·네고사유·견적서번호가 아래로 떨어지던 문제 */
+html[data-mw="xl"] .formgrid,html[data-mw="lg"] .formgrid{grid-template-columns:repeat(4,84px minmax(0,200px))!important}
+html[data-mw="md"] .formgrid{grid-template-columns:repeat(4,72px minmax(0,200px))!important;gap:5px 6px}
+html[data-mw="md"] .formgrid .wide{grid-column:4/-1}
 </style><script src="mes_view.js?v=448" data-base></script><!-- v415: 모바일 보기 -->
 </head><body><div class="screen">
 <div class="title"><h1>수주등록</h1><small>영업관리 · 수주</small></div>
@@ -146,6 +150,8 @@ html[data-mw="md"] .formgrid .wide,html[data-mw="sm"] .formgrid .wide,html[data-
  <div class="label">사용재료</div><div><input id="material_used" class="field"></div>
  <div class="label">비고</div><div class="wide"><input id="remark" class="field"></div>
  <div class="gsep"></div>
+ <!-- v489: 위 일정 줄의 S1 예정일과 같은 값 (어느 쪽을 고쳐도 함께 바뀜) -->
+ <div class="label">S1 예정일</div><div><input id="s1p2" type="date" class="field" title="위 일정 줄의 S1 예정일과 같은 값입니다"></div>
  <div class="label">납기완료일</div><div><input id="dlvc" type="date" class="field"></div>
  <div class="label">정산완료일</div><div><input id="comp_date" type="date" class="field" title="납품 후 잔여 수정·검수·정산까지 끝나 이 제번을 종결한 날."></div>
 </section>
@@ -173,7 +179,7 @@ function openLook(key,codeId,nameId){
   'mass_production':'mass_production','item':'item','biz':'biz','mold':'mold','mspec':'mspec'}[key]||key;
  MESLOOK.bindPair(kind,codeId,nameId);
 }
-const MAP={job_no:'job_no',order_date:'order_date',s1p:'s1_planned_date',
+const MAP={job_no:'job_no',order_date:'order_date',s1p2:'s1_planned_date',s1p:'s1_planned_date',   /* v489: s1p2 = 아래줄 표시용, 저장은 s1p 값 */
  status:'order_status',otype:'order_type',quo:'quotation_no',item_code:'item_code',item_name:'item_name',
  dlvp:'delivery_planned_date',dom:'domestic_overseas',drawing_no:'drawing_no',
  mgr_code:'manager_code',mgr_name:'manager_name',cust_code:'customer_code',cust_name:'customer_name',
@@ -183,6 +189,7 @@ const MAP={job_no:'job_no',order_date:'order_date',s1p:'s1_planned_date',
  ms_code:'machine_spec_code',ms_name:'machine_spec_name',material_used:'material_used',
  s1c:'s1_completed_date',dlvc:'delivery_completed_date',eco:'eco',remark:'remark',
  order_price:'order_price',comp_date:'completion_date',nego_amount:'nego_amount',nego_note:'nego_note',proc_cat:'process_category'};
+for(const[a,b]of[['s1p','s1p2'],['s1p2','s1p']])for(const ev of['input','change'])document.getElementById(a).addEventListener(ev,()=>{document.getElementById(b).value=document.getElementById(a).value});
 function load(o){for(const[el,k]of Object.entries(MAP)){const n=document.getElementById(el);if(n)n.value=o[k]??''}devFromValue()}
 /* v241: 개발유형 → development_type 에 쉼표로 저장. 옛 값 '사내'/'외주' 는 설계 기준으로 읽는다
  * v303: 설계는 라디오(택일), 사내조립·사외조립 → 사내제작·사외제작 으로 명칭 변경 (옛 값은 읽을 때 바꿔 준다)
