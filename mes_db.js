@@ -128,6 +128,8 @@ async function rest_(path,opt={}){
     const b=await r.text();
     let msg;
     if(r.status===401||r.status===403||/permission denied|row-level security/i.test(b))msg='권한 없음(RLS): 로그인이 필요한 자료입니다. '+r.status;
+    /* v490: 지우기가 막힌 경우는 '없는 코드'가 아니라 '이미 쓰는 자료'다 */
+    else if(/still referenced|update or delete on table/i.test(b))msg='이미 발주·입고 등 다른 자료에서 쓰고 있어 지우거나 코드를 바꿀 수 없습니다.';
     else if(/violates foreign key/i.test(b))msg='참조 무결성 위반: 마스터에 없는 코드입니다. 기준정보에 먼저 등록하세요.';
     else if(/violates check constraint/i.test(b))msg='허용되지 않는 값입니다(구분/상태 코드 확인).';
     else msg=r.status+' '+b.slice(0,200);
