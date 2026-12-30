@@ -57,6 +57,7 @@ table.ln{margin-top:6px}#hxPop table.ln th,#hxPop table.ln td{height:24px;font-s
 @media(max-width:1000px){.panes{grid-template-columns:1fr;grid-template-rows:200px 1fr}.rcol>.pane.top{max-height:none}}
 </style>
 <script src="mes_view.js?v=448" data-base data-tap="tbody tr"></script><!-- v415: 모바일 보기 -->
+<style>.dsgp{margin-left:10px;font-weight:700;color:#1d5da3}.dsgp.ok{color:#2f7d4f}#wkBody td.dn{text-align:center}#wkBody td.dn input{width:17px;height:17px;vertical-align:middle}#wkBody tr.fin td{background:#eef8ef}#wkBody td.dn small{display:block;font-size:10.5px;color:#2f7d4f;line-height:1.1}</style>
 </head>
 <body>
 <div class="screen">
@@ -71,17 +72,18 @@ table.ln{margin-top:6px}#hxPop table.ln th,#hxPop table.ln td{height:24px;font-s
   <span class="hint">※ 부품 <b>설계</b> 칸 <b>우클릭</b> → 설계시간 등록(설계자·인원·시간) · <b>☑ 체크</b>한 부품은 함께 등록 · 「금형 전체」 행은 레이아웃·전체 설계처럼 부품에 매지 않는 시간</span>
  </div>
  <div class="panes">
-  <div class="pane"><div class="ph">제번리스트</div><div class="pb"><table><thead><tr><th style="width:110px">제번</th><th>품번</th><th style="width:84px">설계완료예정</th><th style="width:84px">T/O 예정</th><th style="width:60px">누적 h</th><th style="width:84px">설계비</th><th style="width:44px">검사</th></tr></thead><tbody id="jobBody"></tbody></table></div></div>
+  <div class="pane"><div class="ph">제번리스트</div><div class="pb"><table><thead><tr><th style="width:92px">제번</th><th>품번</th><th style="width:84px">설계완료예정</th><th style="width:84px">T/O 예정</th><th style="width:50px">누적 h</th><th style="width:72px">설계비</th><th style="width:48px" title="끝난 업무의 비율 합계 (100% 면 설계 완료)">진척</th><th style="width:44px">검사</th></tr></thead><tbody id="jobBody"></tbody></table></div></div>
   <div class="rcol">
   <div class="pane top"><div class="ph">부품별 설계실적 <span class="lg"><span><i style="background:#efe0bf"></i>미등록</span><span><i style="background:#cbb894"></i>실적 있음(누적 시간·설계비)</span></span></div>
    <div class="pb"><table style="table-layout:fixed"><colgroup><col style="width:30px"><col style="width:36px"><col style="width:100px"><col style="width:200px"><col style="width:54px"><col style="width:100%"><col style="width:210px"></colgroup><thead><tr><th style="width:30px"><input type="checkbox" id="chkAll" onclick="checkAll(this.checked)" title="전체선택/해제"></th><th style="width:34px">조</th><th style="width:100px">부품코드</th><th>부품명</th><th style="width:54px">소요수</th><th id="thProc">설계</th><th title="가장 최근에 등록한 실적 (작업일 · 작업자 · 업무 내용)">최근 작업</th></tr></thead><tbody id="partBody"></tbody></table></div></div>
-  <div class="pane wk"><div class="ph" style="position:relative"><span>세부 업무내용</span> <span class="lg" id="wkSum"></span><button class="btn warn tb" style="position:absolute;right:0" onclick="wkDelSel()" title="체크한 업무내용을 한꺼번에 삭제합니다">− 선택 삭제</button></div>
-   <div class="pb"><table><colgroup><col style="width:30px"><col style="width:34px"><col style="width:92px"><col style="width:80px"><col style="width:100px"><col><col style="width:46px"><col style="width:62px"><col style="width:70px"><col style="width:84px"><col style="width:96px"></colgroup>
-    <thead><tr><th><input type="checkbox" id="wkAll" onclick="document.querySelectorAll('#wkBody input[data-w]').forEach(c=>c.checked=this.checked)" title="전체선택/해제"></th><th>No</th><th>작업일</th><th>작업자</th><th>구분</th><th>업무 내용</th><th>인원</th><th>시간(분)</th><th>단가</th><th id="thWkCost">설계비</th><th>수정 · 삭제</th></tr></thead><tbody id="wkBody"></tbody><tfoot id="wkFoot"></tfoot></table></div></div>
+  <div class="pane wk"><div class="ph" style="position:relative"><span>세부 업무내용</span> <span class="lg" id="wkSum"></span><span class="dsgp" id="dsgPct"></span><span style="position:absolute;right:0;top:0;bottom:0;display:flex;gap:4px;align-items:center"><button class="btn tb" onclick="rateOpen(event)" title="레이아웃·조립도·부품도의 진척 비율을 정합니다">⚙ 비율</button><button class="btn tb" id="btnDsg" onclick="dsgToggle()">✔ 설계 완료</button><button class="btn warn tb" onclick="wkDelSel()" title="체크한 업무내용을 한꺼번에 삭제합니다">− 선택 삭제</button></span></div>
+   <div class="pb"><table><colgroup><col style="width:30px"><col style="width:34px"><col style="width:92px"><col style="width:80px"><col style="width:100px"><col><col style="width:46px"><col style="width:62px"><col style="width:70px"><col style="width:84px"><col style="width:62px"><col style="width:96px"></colgroup>
+    <thead><tr><th><input type="checkbox" id="wkAll" onclick="document.querySelectorAll('#wkBody input[data-w]').forEach(c=>c.checked=this.checked)" title="전체선택/해제"></th><th>No</th><th>작업일</th><th>작업자</th><th>구분</th><th>업무 내용</th><th>인원</th><th>시간(분)</th><th>단가</th><th id="thWkCost">설계비</th><th title="끝난 업무에 체크하면 비율만큼 설계 진척이 올라갑니다">실적 완료</th><th>수정 · 삭제</th></tr></thead><tbody id="wkBody"></tbody><tfoot id="wkFoot"></tfoot></table></div></div>
   </div>
  </div>
  <footer class="foot"><button class="btn" onclick="window.parent?.openScreen?.('설계실적조회')" title="설계·조립·검사 실적 목록">↗ 설계실적조회</button><button class="btn" onclick="exportCsv()">▤ EXCEL</button><button class="btn" onclick="window.parent?.closeActive?.()">⊠ 닫기</button><span class="msg" id="message">제번을 선택하면 부품별 설계실적이 조회됩니다.</span></footer>
 </div>
+<datalist id="dlStage"><option value="레이아웃"><option value="조립도"><option value="부품도"></datalist>
 <div id="hxMask" onclick="hxClose()"></div>
 <div id="hxPop"><div class="ch" id="hxHead"><span id="hxTitle">실적 등록</span><button class="x" onclick="hxClose()">×</button></div><div class="cb" id="hxBody"></div><div class="cf" id="hxFoot"></div></div>
 
@@ -121,7 +123,7 @@ async function loadJobs(keep){
    MESDB.table('job_pool').select('select=job_no,model,item_name,set_qty&order=row_no').catch(()=>[]),
    MESDB.table('processes').select('select=process_code,process_name,sort_order&order=sort_order,process_code').catch(()=>[]),
    MESDB.table('sales_plans').select('select=job_no,design_end_date,s1_planned_date').catch(()=>[]),
-   MESDB.table('users').select('select=*&limit=500').catch(()=>[])]);
+   MESDB.table('users').select('select=*&limit=500').catch(()=>[]),loadRates(),loadDsg()]);
   const hit=(ps||[]).find(p=>WORK.procRe.test(String(p.process_name||'')))||(ps||[]).find(p=>WORK.procRe2.test(String(p.process_name||'')));
   if(hit){PROC={code:String(hit.process_code).toUpperCase(),name:hit.process_name}}
   $('thProc').textContent=PROC.name;
@@ -130,11 +132,63 @@ async function loadJobs(keep){
   JOBS.length=0;
   (ap&&ap.length?ap:(pool||[]).map(r=>({job_no:r.job_no}))).forEach(r=>{const p=M[r.job_no]||{};
    const q=SP[r.job_no]||{};JOBS.push({job:r.job_no,model:p.model||'',item:r.item_name||p.item_name||'',due:q.design_end_date||'',s1:q.s1_planned_date||r.s1_date||'',
-    insp:Number(r.inspection_count||0),done:!!r.assembly_completed,min:0,cost:0})});
+    insp:Number(r.inspection_count||0),done:!!(DSG[r.job_no]||{}).done,min:0,cost:0})});   /* v487: 진행/완료 = 설계 완료 여부 (종전: 조립 완료) */
   await loadSums();
   fillBase();
   search(keep);
  }catch(e){msg('제번 조회 실패: '+String(e.message||e).slice(0,110))}
+}
+/* ── v487: 설계 진척 — 업무(레이아웃·조립도·부품도)별 비율 × 실적 완료. 계산은 job_progress_view(dsg_pct)가 하고 여기서는 읽기만 한다 */
+let RATES=[],DSG={};
+async function loadRates(){try{RATES=(await MESDB.table('design_stage_rates').select('select=*&order=sort_order,stage_name',{fresh:true}))||[]}catch(e){RATES=[]}try{$('dlStage').innerHTML=RATES.map(r=>`<option value="${esc(r.stage_name)}">`).join('')}catch(e){}}
+async function loadDsg(){try{const o={};((await MESDB.table('job_progress_view').select('select=job_no,st_design,dsg_pct,design_outsourced',{fresh:true}))||[]).forEach(r=>{o[r.job_no]={done:r.st_design==='done',pct:N(r.dsg_pct),out:!!r.design_outsourced}});DSG=o}catch(e){}}
+const sq=s=>String(s||'').replace(/ /g,'');
+const stagesOf=t=>RATES.filter(s=>sq(s.stage_name)&&sq(t).includes(sq(s.stage_name)));
+const dsgOf=j=>{const d=DSG[j]||{};return d.done?100:N(d.pct)};
+async function dsgRefresh(){await loadDsg();JOBS.forEach(j=>{j.done=!!(DSG[j.job]||{}).done});renderJobs();dsgHead()}
+function dsgHead(){const j=curJob(),e=$('dsgPct'),b=$('btnDsg');if(!e)return;const d=j?DSG[j.job]||{}:{};
+ e.className='dsgp'+(d.done?' ok':'');e.textContent=j?`설계 진척 ${dsgOf(j.job)}%${d.done?' · 완료':''}`:'';
+ e.title=RATES.map(s=>`${s.stage_name} ${s.rate_pct}%`).join(' · ');
+ b.disabled=!j||!!d.out||(d.done&&N(d.pct)>=100);b.textContent=d.done?'↺ 완료 취소':'✔ 설계 완료';
+ b.title=d.out?'외주설계 제번은 설계외주입고에서 완료됩니다':d.done&&N(d.pct)>=100?'업무별 완료로 100% 가 된 제번입니다 — 아래 [실적 완료] 체크를 풀면 진행으로 돌아갑니다':d.done?'설계 완료를 취소하고 진행으로 되돌립니다':'비율과 관계없이 이 제번의 설계를 완료로 처리합니다'}
+/* 줄의 [실적 완료] 체크 — 바로 저장 */
+async function wkDone(id,c){
+ const o=wkRows().find(r=>Number(r.row_no)===Number(id)),on=c.checked;if(!o)return;
+ if(!online()||!canSv()){c.checked=!on;return msg(online()?'저장 권한이 없습니다.':'DB 미연결 - 저장할 수 없습니다.')}
+ c.disabled=true;
+ try{SELF_AT=Date.now();const p={work_done:on,work_done_date:on?T0():null};await MESDB.table('design_results').update({row_no:Number(id)},p);Object.assign(o,p);
+  SELF_AT=Date.now();await dsgRefresh();renderWork();
+  const j=curJob(),s=stagesOf(o.remark);
+  msg(`「${o.remark||'업무 내용 없음'}」 ${on?'완료':'완료 취소'} · ${j?j.job:''} 설계 진척 ${j?dsgOf(j.job):0}%`+(on&&!s.length?` — 업무 내용에 ${RATES.map(x=>x.stage_name).join('·')} 이(가) 없어 비율에는 들어가지 않습니다`:''))}
+ catch(e){c.checked=!on;c.disabled=false;msg('완료 저장 실패: '+String(e.message||e).slice(0,110))}
+}
+const canSv=()=>{try{return MESDB.canSave()}catch(e){return true}};
+async function dsgToggle(){
+ const j=curJob();if(!j)return msg('제번을 선택하세요.');if(!online())return msg('DB 미연결 - 저장할 수 없습니다.');if(!canSv())return msg('저장 권한이 없습니다.');
+ const on=!(DSG[j.job]||{}).done;
+ if(!confirm(on?`${j.job} 설계를 완료 처리합니다. (현재 진척 ${dsgOf(j.job)}%)\n계속할까요?`:`${j.job} 설계 완료를 취소하고 「진행」으로 되돌립니다. 계속할까요?`))return;
+ try{SELF_AT=Date.now();await MESDB.table('design_plans').upsert({job_no:j.job,design_completed:on,design_completed_date:on?T0():null},'job_no');
+  await dsgRefresh();msg(`${j.job} 설계를 ${on?'완료 처리했습니다':'진행으로 되돌렸습니다'}.`)}
+ catch(e){msg('설계 완료 저장 실패: '+String(e.message||e).slice(0,110))}
+}
+/* 비율 설정 창 — 합계 100% 일 때만 저장 */
+function rateOpen(ev){
+ if(ev)ev.stopPropagation();HX=null;
+ const row=s=>`<tr><td><input class="rn" value="${esc(s?s.stage_name:'')}" placeholder="업무 이름" style="width:100%"></td><td><input class="rp r" value="${s?N(s.rate_pct):''}" inputmode="numeric" oninput="rateSum()" style="width:100%"></td></tr>`;
+ $('hxTitle').textContent='설계 진척 비율';
+ $('hxBody').innerHTML=`<table class="ln" id="rtTb"><thead><tr><th>업무</th><th style="width:90px">비율(%)</th></tr></thead><tbody>${RATES.map(row).join('')}${row()}${row()}</tbody></table><div class="note" id="rtSum"></div>
+  <div class="note">실적의 「업무 내용」에 이 업무 이름이 들어 있고 [실적 완료]가 체크되면 그 비율만큼 설계 진척이 올라갑니다. 모든 제번에 똑같이 적용되며, 이름을 비우면 그 업무는 빠집니다.</div>`;
+ $('hxFoot').innerHTML='<button class="btn go" id="rtGo" onclick="rateSave()">✔ 비율 저장</button><button class="btn" onclick="hxClose()">닫기</button>';
+ $('hxMask').classList.add('on');const p=$('hxPop');p.classList.add('on');p.style.left=Math.max(8,(innerWidth-p.offsetWidth)/2)+'px';p.style.top=Math.max(8,(innerHeight-p.offsetHeight)/3)+'px';rateSum()}
+const rateRows=()=>[...document.querySelectorAll('#rtTb tbody tr')].map(t=>({stage_name:t.querySelector('.rn').value.trim(),rate_pct:Math.round(N(t.querySelector('.rp').value))})).filter(r=>r.stage_name);
+function rateSum(){const t=rateRows().reduce((a,r)=>a+r.rate_pct,0),e=$('rtSum');e.textContent=`합계 ${t}%${t===100?'':' — 100% 가 되어야 저장됩니다'}`;e.className='note '+(t===100?'ok':'warn');$('rtGo').disabled=t!==100}
+async function rateSave(){
+ const a=rateRows();if(a.reduce((x,r)=>x+r.rate_pct,0)!==100)return;if(!canSv())return msg('저장 권한이 없습니다.');
+ if(a.some(r=>r.rate_pct<0||r.rate_pct>100)||new Set(a.map(r=>sq(r.stage_name))).size!==a.length){const e=$('rtSum');e.textContent='같은 업무 이름이 두 번 있거나 비율이 0~100 을 벗어났습니다.';e.className='note warn';return}
+ try{await MESDB.table('design_stage_rates').upsert(a.map((r,i)=>({...r,sort_order:i+1})),'stage_name');
+  for(const r of RATES)if(!a.some(x=>x.stage_name===r.stage_name))await MESDB.table('design_stage_rates').delete({stage_name:r.stage_name});
+  hxClose();await loadRates();await dsgRefresh();renderWork();msg('설계 진척 비율을 저장했습니다: '+a.map(r=>`${r.stage_name} ${r.rate_pct}%`).join(' · '))}
+ catch(e){msg('비율 저장 실패: '+String(e.message||e).slice(0,110))}
 }
 /* 제번별 누적 시간·조립비 (제번리스트 열) */
 async function loadSums(){
@@ -163,8 +217,8 @@ function search(keep){
 }
 window.MES=window.MES||{};MES.search=()=>search();
 function renderJobs(){
- $('jobBody').innerHTML=jobView.length?jobView.map((x,i)=>`<tr class="${i===jobIdx?'sel':''}${x.done?' done':''}" onclick="pickJob(${i})"><td>${esc(x.job)}</td><td title="${esc(x.item)}">${esc(x.model||x.item)}</td><td class="c">${esc(x.due)}</td><td class="c">${esc(x.s1)}</td><td class="r">${H(x.min)}</td><td class="r">${x.cost?W(x.cost):''}</td><td class="c">${x.insp||''}</td></tr>`).join('')
-  :'<tr><td colspan="7" class="c" style="height:60px;color:#8a97a2">조회된 제번이 없습니다.</td></tr>';
+ $('jobBody').innerHTML=jobView.length?jobView.map((x,i)=>`<tr class="${i===jobIdx?'sel':''}${x.done?' done':''}" onclick="pickJob(${i})"><td>${esc(x.job)}</td><td title="${esc(x.item)}">${esc(x.model||x.item)}</td><td class="c">${esc(x.due)}</td><td class="c">${esc(x.s1)}</td><td class="r">${H(x.min)}</td><td class="r">${x.cost?W(x.cost):''}</td><td class="r">${dsgOf(x.job)?dsgOf(x.job)+'%':''}</td><td class="c">${x.insp||''}</td></tr>`).join('')
+  :'<tr><td colspan="8" class="c" style="height:60px;color:#8a97a2">조회된 제번이 없습니다.</td></tr>';
 }
 function pickJob(i){jobIdx=i;WK_EDIT=null;renderJobs();loadParts()}
 
@@ -212,22 +266,22 @@ function renderParts(){
 let WK_EDIT=null;
 const wkRows=()=>Object.values(RES).flat().sort((a,b)=>String(a.work_date||'').localeCompare(String(b.work_date||''))||N(a.row_no)-N(b.row_no));
 function renderWork(){
- const tb=$('wkBody'),ft=$('wkFoot');if(!tb)return;const j=curJob();try{$('thWkCost').textContent=WORK.cost}catch(e){}
+ const tb=$('wkBody'),ft=$('wkFoot');if(!tb)return;dsgHead();const j=curJob();try{$('thWkCost').textContent=WORK.cost}catch(e){}
  const a=j?wkRows():[];
  if(WK_EDIT!=null&&!a.some(r=>Number(r.row_no)===WK_EDIT))WK_EDIT=null;
- if(!a.length){tb.innerHTML=`<tr><td colspan="11" class="c" style="height:70px;color:#8a97a2">${j?'등록된 업무내용이 없습니다 — 위 「설계」 칸 우클릭 → 실적 등록 창에서 등록하세요.':'제번을 선택하세요.'}</td></tr>`;ft.innerHTML='';$('wkSum').textContent='';return}
+ if(!a.length){tb.innerHTML=`<tr><td colspan="12" class="c" style="height:70px;color:#8a97a2">${j?'등록된 업무내용이 없습니다 — 위 「설계」 칸 우클릭 → 실적 등록 창에서 등록하세요.':'제번을 선택하세요.'}</td></tr>`;ft.innerHTML='';$('wkSum').textContent='';return}
  const wl=WORKERS.map(w=>`<option value="${esc(w)}">`).join('');
  tb.innerHTML=a.map((r,i)=>{const id=Number(r.row_no),pt=r.part_no||ALL,pn=pt===ALL?'★ 금형 전체':pt;
   if(id===WK_EDIT)return `<tr class="ed" data-row="${id}"><td></td><td class="c">${i+1}</td><td><input id="wkD" type="date" value="${esc(String(r.work_date||'').slice(0,10))}"></td>
-   <td><input id="wkW" list="wkWL" value="${esc(r.worker_name||'')}"><datalist id="wkWL">${wl}</datalist></td><td class="pt" title="${esc(pn)}">${esc(pn)}</td><td><input id="wkR" value="${esc(r.remark||'')}" placeholder="업무 내용"></td>
+   <td><input id="wkW" list="wkWL" value="${esc(r.worker_name||'')}"><datalist id="wkWL">${wl}</datalist></td><td class="pt" title="${esc(pn)}">${esc(pn)}</td><td><input id="wkR" list="dlStage" value="${esc(r.remark||'')}" placeholder="업무 내용"></td>
    <td><input id="wkH" class="r" value="${N(r.headcount)||1}" inputmode="numeric" oninput="wkCalc()"></td><td><input id="wkM" class="r" value="${N(r.work_minutes)}" inputmode="numeric" oninput="wkCalc()"></td>
-   <td><input id="wkT" class="r" value="${W(r.hourly_rate)}" inputmode="numeric" oninput="wkCalc()"></td><td class="r" id="wkC">${W(r.labor_cost)}</td>
+   <td><input id="wkT" class="r" value="${W(r.hourly_rate)}" inputmode="numeric" oninput="wkCalc()"></td><td class="r" id="wkC">${W(r.labor_cost)}</td><td class="dn">${r.work_done?'✔':''}</td>
    <td class="act"><button class="sv" onclick="wkSave(${id})">✔ 저장</button><button onclick="wkCancel()">취소</button></td></tr>`;
-  return `<tr class="${pt===ALL?'all-r':''}" data-row="${id}" ondblclick="wkEdit(${id})" title="더블클릭 또는 [✎ 수정] → 이 줄을 바로 고칩니다"><td class="c"><input type="checkbox" data-w="${id}" ondblclick="event.stopPropagation()"></td><td class="c">${i+1}</td><td class="c">${esc(String(r.work_date||'').slice(0,10))}</td><td>${esc(r.worker_name||'')}</td><td class="pt" title="${esc(pn)}">${esc(pn)}</td>
-   <td class="rm">${r.remark?esc(r.remark):'<span style="color:#b3bec8">—</span>'}</td><td class="c">${N(r.headcount)||1}</td><td class="r">${N(r.work_minutes)}</td><td class="r">${W(r.hourly_rate)}</td><td class="r"><b>${W(r.labor_cost)}</b></td>
+  return `<tr class="${pt===ALL?'all-r':''}${r.work_done?' fin':''}" data-row="${id}" ondblclick="wkEdit(${id})" title="더블클릭 또는 [✎ 수정] → 이 줄을 바로 고칩니다"><td class="c"><input type="checkbox" data-w="${id}" ondblclick="event.stopPropagation()"></td><td class="c">${i+1}</td><td class="c">${esc(String(r.work_date||'').slice(0,10))}</td><td>${esc(r.worker_name||'')}</td><td class="pt" title="${esc(pn)}">${esc(pn)}</td>
+   <td class="rm">${r.remark?esc(r.remark):'<span style="color:#b3bec8">—</span>'}</td><td class="c">${N(r.headcount)||1}</td><td class="r">${N(r.work_minutes)}</td><td class="r">${W(r.hourly_rate)}</td><td class="r"><b>${W(r.labor_cost)}</b></td><td class="dn"><input type="checkbox" data-dn="${id}"${r.work_done?' checked':''} onchange="wkDone(${id},this)" ondblclick="event.stopPropagation()" title="이 업무가 끝났으면 체크${stagesOf(r.remark).length?` (${stagesOf(r.remark).map(s=>s.stage_name+' '+s.rate_pct+'%').join(', ')})`:''}">${r.work_done&&r.work_done_date?`<small>${esc(String(r.work_done_date).slice(5,10))}</small>`:''}</td>
    <td class="act"><button onclick="wkEdit(${id})">✎ 수정</button><button class="del" onclick="wkDel(${id})" title="이 한 건 삭제">✕</button></td></tr>`}).join('');
  const m=a.reduce((s,r)=>s+N(r.work_minutes)*(N(r.headcount)||1),0),c=a.reduce((s,r)=>s+N(r.labor_cost),0);
- ft.innerHTML=`<tr><td colspan="7" class="c">합계 ${a.length}건</td><td class="r">${a.reduce((s,r)=>s+N(r.work_minutes),0)}</td><td></td><td class="r">${W(c)}</td><td></td></tr>`;
+ ft.innerHTML=`<tr><td colspan="7" class="c">합계 ${a.length}건</td><td class="r">${a.reduce((s,r)=>s+N(r.work_minutes),0)}</td><td></td><td class="r">${W(c)}</td><td></td><td></td></tr>`;
  $('wkSum').textContent=`${j.job} · ${a.length}건 · 누적 ${H(m)||'0h'} · ${W(c)}원`;try{$('wkAll').checked=false}catch(e){}
  if(WK_EDIT!=null){const f=$('wkR');if(f)setTimeout(()=>f.focus(),20)}
 }
@@ -237,8 +291,8 @@ async function wkDelSel(){
  if(!online())return msg('DB 미연결 - 삭제할 수 없습니다.');
  if(!confirm(`체크한 업무내용 ${ids.length}건을 삭제합니다. 되돌릴 수 없습니다. 계속할까요?`))return;
  try{for(const id of ids){SELF_AT=Date.now();await MESDB.table('design_results').delete({row_no:id})}try{MESDB.notify&&MESDB.notify(['design_results'])}catch(e){}
-  WK_EDIT=null;await loadSums();renderJobs();await loadParts();msg(`업무내용 ${ids.length}건을 삭제했습니다.`)}
- catch(e){msg('삭제 실패: '+String(e.message||e).slice(0,110));await loadSums();renderJobs();await loadParts()}
+  WK_EDIT=null;await loadSums();await dsgRefresh();await loadParts();msg(`업무내용 ${ids.length}건을 삭제했습니다.`)}
+ catch(e){msg('삭제 실패: '+String(e.message||e).slice(0,110));await loadSums();await dsgRefresh();await loadParts()}
 }
 function wkEdit(id){WK_EDIT=Number(id);renderWork()}
 function wkCancel(){WK_EDIT=null;renderWork()}
@@ -253,7 +307,7 @@ async function wkSave(id){
  const cost=Math.round(m/60*hc*rt);
  try{SELF_AT=Date.now();await MESDB.table('design_results').upsert([{...o,work_date:d,worker_name:wk,headcount:hc,work_minutes:m,hourly_rate:rt,labor_cost:cost,remark:rm||null}],'row_no');
   try{MESDB.notify&&MESDB.notify(['design_results'])}catch(e){}
-  WK_EDIT=null;await loadSums();renderJobs();await loadParts();
+  WK_EDIT=null;await loadSums();await dsgRefresh();await loadParts();
   msg(`업무내용 1건을 고쳤습니다 — ${d} ${wk} ${rm?'「'+rm+'」 ':''}${m}분 · ${W(cost)}원`)}
  catch(e){msg('수정 실패: '+String(e.message||e).slice(0,120))}
 }
@@ -262,7 +316,7 @@ async function wkDel(id){
  if(!online())return msg('DB 미연결 - 삭제할 수 없습니다.');
  if(!confirm(`${String(o.work_date||'').slice(0,10)} ${o.worker_name||''} 「${o.remark||'업무 내용 없음'}」 실적 1건을 삭제합니다. 계속할까요?`))return;
  try{SELF_AT=Date.now();await MESDB.table('design_results').delete({row_no:o.row_no});try{MESDB.notify&&MESDB.notify(['design_results'])}catch(e){}
-  if(WK_EDIT===Number(id))WK_EDIT=null;await loadSums();renderJobs();await loadParts();msg('업무내용 1건을 삭제했습니다.')}
+  if(WK_EDIT===Number(id))WK_EDIT=null;await loadSums();await dsgRefresh();await loadParts();msg('업무내용 1건을 삭제했습니다.')}
  catch(e){msg('삭제 실패: '+String(e.message||e).slice(0,110))}
 }
 function checkAll(on){document.querySelectorAll('#partBody input[data-p]').forEach(c=>c.checked=on)}
@@ -289,7 +343,7 @@ function hxOpen(ev,part){
    <label>시간(분)</label><input id="hxMin" class="r" placeholder="예: 90" inputmode="numeric">
    <label>단가(원/h)</label><input id="hxRate" class="r" inputmode="numeric">
    <label>${WORK.cost}</label><input id="hxCost" class="r" readonly>
-   <label>업무 내용</label><input id="hxRemark" placeholder="무슨 작업을 했는지 (예: 레이아웃 수정 · 3D 모델링)" style="grid-column:2/5">
+   <label>업무 내용</label><input id="hxRemark" list="dlStage" placeholder="무슨 작업을 했는지 (예: 레이아웃 수정 · 3D 모델링)" style="grid-column:2/5">
   </div>
   <div class="note" id="hxRateSrc">단가를 조회하는 중…</div>
   <div class="note warn" id="hxEditNote" style="display:none"></div>
@@ -343,7 +397,7 @@ async function hxSave(){
   try{
    SELF_AT=Date.now();await MESDB.table('design_results').upsert([{...o,work_date:d,worker_name:wk,headcount:hc,work_minutes:m,hourly_rate:rt,labor_cost:Math.round(m/60*hc*rt),remark:rm||null}],'row_no');
    try{MESDB.notify&&MESDB.notify(['design_results'])}catch(e){}
-   const part=p.part;await loadSums();renderJobs();await loadParts();hxOpen(null,part);
+   const part=p.part;await loadSums();await dsgRefresh();await loadParts();hxOpen(null,part);
    msg(`${job.job} ${part===ALL?'금형 전체':part} ${PROC.name} 실적 1건을 고쳤습니다 — ${d} ${wk} ${m}분 · ${W(Math.round(m/60*hc*rt))}원`);
   }catch(e){msg('수정 실패: '+String(e.message||e).slice(0,120));if(b){b.disabled=false;b.textContent='✔ 수정 저장'}}
   return;
@@ -358,20 +412,20 @@ async function hxSave(){
  try{
   SELF_AT=Date.now();await MESDB.table('design_results').upsert(rows,'row_no');
   try{MESDB.notify&&MESDB.notify(['design_results'])}catch(e){}
-  hxClose();await loadSums();renderJobs();await loadParts();
+  hxClose();await loadSums();await dsgRefresh();await loadParts();
   msg(`${job.job} ${p.part===ALL?'금형 전체':p.part} ${PROC.name} 실적 ${each}분 × ${hc}명 × ${W(rt)}원/h = ${W(Math.round(each/60*hc*rt))}원 등록`+(others.length?` · 함께 ${others.length}개 부품 (${split?'나눠서':'같은 시간'})`:''));
  }catch(e){msg('등록 실패: '+String(e.message||e).slice(0,120));if(b){b.disabled=false;b.textContent='✔ 실적 등록'}}
 }
 async function hxDel(row){
  if(!HX||!online())return;
  if(!confirm('이 실적 한 건을 삭제합니다. 계속할까요?'))return;
- try{SELF_AT=Date.now();await MESDB.table('design_results').delete({row_no:row});const part=HX.p.part;await loadSums();renderJobs();await loadParts();hxOpen(null,part);msg('실적 1건을 삭제했습니다.')}
+ try{SELF_AT=Date.now();await MESDB.table('design_results').delete({row_no:row});const part=HX.p.part;await loadSums();await dsgRefresh();await loadParts();hxOpen(null,part);msg('실적 1건을 삭제했습니다.')}
  catch(e){msg('삭제 실패: '+String(e.message||e).slice(0,110))}
 }
 async function hxUndo(){
  if(!HX||!online())return;const a=RES[HX.p.part]||[];
  if(!confirm(`${HX.p.part===ALL?'금형 전체':HX.p.part} 의 ${PROC.name} 실적 ${a.length}건을 모두 삭제합니다. 되돌릴 수 없습니다. 계속할까요?`))return;
- try{SELF_AT=Date.now();for(const r of a){SELF_AT=Date.now();await MESDB.table('design_results').delete({row_no:r.row_no})}hxClose();await loadSums();renderJobs();await loadParts();msg(`실적 ${a.length}건을 삭제했습니다.`)}
+ try{SELF_AT=Date.now();for(const r of a){SELF_AT=Date.now();await MESDB.table('design_results').delete({row_no:r.row_no})}hxClose();await loadSums();await dsgRefresh();await loadParts();msg(`실적 ${a.length}건을 삭제했습니다.`)}
  catch(e){msg('삭제 실패: '+String(e.message||e).slice(0,110))}
 }
 /* 창 드래그 — 화면 밖으로 일부 나가도 자연스럽게 (사내외가공 발주와 동일) */

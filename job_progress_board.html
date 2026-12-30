@@ -101,6 +101,18 @@ button,input,select{font:inherit;color:inherit}
 .prow .pn .owner{font-size:12px;padding:2px 8px}
 @media(max-width:980px){.prow{flex-wrap:wrap}.prow .pn{flex-basis:100%}}
 @media(max-width:980px){.item,.cust{display:none}.stp{min-width:84px}.stp b{font-size:14px}.stp span{font-size:12px}}
+/* v487: 검사·T/O·납품 등록 창 */
+.stp.reg{cursor:pointer}.stp.reg:hover{filter:brightness(.94);text-decoration:underline}
+#rgMask{position:fixed;inset:0;background:rgba(20,32,44,.42);z-index:9000;display:none;align-items:center;justify-content:center;padding:10px}
+#rgMask.on{display:flex}
+#rgBox{width:min(560px,96vw);max-height:92vh;display:flex;flex-direction:column;background:#fff;border:1px solid #7d8b98;box-shadow:0 10px 34px rgba(0,0,0,.3)}
+#rgBox h2{margin:0;padding:10px 14px;font-size:16px;background:linear-gradient(#eaf2f9,#cfdfec);border-bottom:1px solid #a9b7c3}
+#rgBox .bd{padding:12px 14px;overflow:auto}
+#rgBox table{border-collapse:collapse;width:100%;margin-bottom:10px}#rgBox th,#rgBox td{border:1px solid #d7dfe6;padding:5px 7px;font-size:12.5px;text-align:center}#rgBox th{background:#eef3f7}
+#rgBox .g{display:grid;grid-template-columns:76px minmax(0,1fr);gap:7px;align-items:center}#rgBox .g label{font-weight:700;text-align:right}
+#rgBox .g .field{width:100%;height:30px}
+#rgBox .nt{margin-top:9px;color:#6b7a88;font-size:12px;line-height:1.5}
+#rgBox .ft{padding:9px 14px;border-top:1px solid #c7d1d9;background:#eef2f5;display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}#rgErr{flex:1;color:#b3261e;font-size:12px;align-self:center}
 </style>
 <script src="mes_view.js?v=448" data-base></script>
 <!-- v413: 모바일 보기 — 찾기 칸 2쌍씩, 카드 머리는 줄바꿈, 진행 화살표는 3칸씩 줄바꿈(가로로 밀지 않음) -->
@@ -133,6 +145,7 @@ button,input,select{font:inherit;color:inherit}
 .empty{padding:30px 10px}
 .foot .right{flex:1 1 100%;order:10}
 </style></head><body>
+<div id="rgMask"></div>
 <div class="screen">
  <div class="title"><h1>수주진척현황</h1><small>영업관리 · 수주</small></div>
 
@@ -269,11 +282,13 @@ function setOwner(o){fOwner=(fOwner===o?'':o);apply()}
 function setLate(){fLate=!fLate;apply()}
 
 /* ── 카드 ────────────────────────────────── */
-function stageCell(r,st,here){
+/* v487: 검사·T/O·납품 칸을 누르면 그 자리에서 등록하는 창이 열린다 */
+const REG={inspect:'검사',tryout:'T/O',delivery:'납품'};
+function stageCell(r,st,here,all){
  const v=r['st_'+st.k]||'wait';
  let sub='';
  if(st.k==='design'&&r.design_outsourced)sub=`외주 ${Math.round(n0(r.od_pct))}%`;
- else if(st.k==='design')sub=n0(r.dsg_steps)?`${n0(r.dsg_done_steps)}/${n0(r.dsg_steps)}`:'';
+ else if(st.k==='design')sub=n0(r.dsg_steps)?`${n0(r.dsg_done_steps)}/${n0(r.dsg_steps)}`:v==='run'&&n0(r.dsg_pct)?`${n0(r.dsg_pct)}%`:'';   /* v487: 업무별 완료 비율 */
  else if(st.k==='partlist')sub=(n0(r.pl_mat)+n0(r.pl_pur))?`${n0(r.pl_mat)+n0(r.pl_pur)}건`:'';
  else if(st.k==='purchase')sub=n0(r.buy_ord)?`${n0(r.buy_cfm)}/${n0(r.buy_ord)}`:'';
  else if(st.k==='machining')sub=(n0(r.mac_ord)+n0(r.wo_cnt))?`${n0(r.mac_cfm)+n0(r.wo_done)}/${n0(r.mac_ord)+n0(r.wo_cnt)}`:'';
@@ -282,7 +297,8 @@ function stageCell(r,st,here){
  else if(st.k==='tryout')sub=(v==='done'&&r.s1_completed_date)?String(r.s1_completed_date).slice(5):'';
  else if(st.k==='delivery')sub=(v==='done'&&r.delivery_completed_date)?String(r.delivery_completed_date).slice(5):'';
  if(!sub)sub=v==='done'?'완료':v==='run'?'진행':'대기';
- return `<div class="stp ${v}${here?' here':''}"><b>${st.n}</b><span>${esc(sub)}</span></div>`;
+ const reg=REG[st.k]?` reg" role="button" title="누르면 ${REG[st.k]} 을(를) 등록합니다" onclick="event.stopPropagation();regOpen('${st.k}','${esc(r.job_no)}',${all?1:0})`:'';
+ return `<div class="stp ${v}${here?' here':''}${reg}"><b>${st.n}</b><span>${esc(sub)}</span></div>`;
 }
 function dueTxt(r,g){
  if(g?g.delivered:r.st_delivery==='done')return '<span class="d" style="color:#2f7d4f">납품완료</span>';
@@ -295,10 +311,11 @@ function nextHtml(r,small){
  return `${r.next_owner?`<span class="owner ${esc(r.next_owner)}">${esc(r.next_owner)}</span>`:'<span class="owner" style="background:#2f7d4f">완료</span>'}
     <span class="ntxt">${esc(r.next_step||'')}</span>`;
 }
-function btnHtml(r){
+function btnHtml(r,all){
+ const here=STAGES.find(s=>(r['st_'+s.k]||'wait')!=='done'),rk=here&&REG[here.k]?here.k:'';
  /* v234: 카드는 관리제번 단위 — 삭제도 관리제번(A~F 공정 전체) 단위로. 종전엔 대표 공정 제번 하나만 지워 나머지 공정이 남았다 */
  const base=jsplit(r.job_no).base;
- return `${r.next_screen?`<button class="btn go" onclick="event.stopPropagation();goScreen('${esc(MESNEXT.of(r))}','${esc(r.job_no)}')">↗ ${esc(MESNEXT.of(r))}</button>`:''}
+ return `${rk?`<button class="btn go" onclick="event.stopPropagation();regOpen('${rk}','${esc(r.job_no)}',${all?1:0})">✔ ${REG[rk]} 등록</button>`:r.next_screen?`<button class="btn go" onclick="event.stopPropagation();goScreen('${esc(MESNEXT.of(r))}','${esc(r.job_no)}')">↗ ${esc(MESNEXT.of(r))}</button>`:''}
     ${canReset()?`<button class="btn del" onclick="event.stopPropagation();resetJob('${esc(base)}')" title="관리제번 ${esc(base)} 의 모든 공정 제번과 이력을 지웁니다">✕ 진행삭제</button>`:''}`;
 }
 function render(){
@@ -319,11 +336,11 @@ function render(){
     <span class="dday">${multi?`<span class="fold">${isOpen?'▲ 접기':'▼ 공정별 보기'}</span>`:''}${dueTxt(r,g)}
      <span class="bar" title="공정 평균 진척률"><i style="width:${p}%"></i></span><span class="pctxt">${p}%</span></span>
    </div>
-   <div class="pipe">${STAGES.map((s,i)=>stageCell(r,s,i===hereIdx)).join('')}</div>
+   <div class="pipe">${STAGES.map((s,i)=>stageCell(r,s,i===hereIdx,true)).join('')}</div>
    <div class="next">
     ${multi?`<span class="slow" title="A·B·C 중 가장 늦은 공정">${esc(jsplit(r.job_no).seq||'단일')} 공정 기준</span>`:''}
     ${nextHtml(r)}
-    <span style="margin-left:auto;display:flex;gap:6px">${btnHtml(r)}</span>
+    <span style="margin-left:auto;display:flex;gap:6px">${btnHtml(r,true)}</span>
    </div>
    ${isOpen?(multi?procsHtml(g):detail(r)):''}
   </div>`}).join('')
@@ -346,7 +363,7 @@ function detail(r){
  const d=v=>v?String(v).slice(0,10):'-';
  return `<div class="det"><table>
   <tr><th>설계</th><td>${r.design_outsourced?`외주 · ${esc(r.design_vendor||'업체 미지정')} · 발주 ${n0(r.od_cnt)}건 · 진척 ${Math.round(n0(r.od_pct))}%`
-      :`사내 · 세부공정 ${n0(r.dsg_done_steps)}/${n0(r.dsg_steps)} · 실적 ${n0(r.dsg_results)}건`}</td>
+      :`사내 · ${n0(r.dsg_steps)?`세부공정 ${n0(r.dsg_done_steps)}/${n0(r.dsg_steps)} · `:''}실적 ${n0(r.dsg_results)}건 · 완료 ${r.st_design==='done'?100:n0(r.dsg_pct)}%`}</td>
       <th>계획</th><td class="c">${d(r.design_start_date)} ~ ${d(r.design_end_date)}</td>
       <th>담당</th><td class="c">${esc(r.design_manager||'-')}</td></tr>
   <tr><th>PartList</th><td>원재료 ${n0(r.pl_mat)}건 · 구매품 ${n0(r.pl_pur)}건</td>
@@ -366,6 +383,74 @@ function detail(r){
       <th>이익률</th><td class="c">${r.profit_rate_pct==null?'-':Number(r.profit_rate_pct).toFixed(1)+'%'}</td></tr>
  </table></div>`;
 }
+/* ── v487: 검사·T/O·납품 등록 ─────────────────────────────
+ *  검사 = inspection_results 에 금형 단위 판정(발주 라인 없음) · T/O = sale_orders.s1_completed_date · 납품 = sale_orders.delivery_completed_date
+ *  T/O·납품일은 수주등록의 완료일과 같은 칸이라 어느 화면에서 넣어도 서로 보인다. */
+let RG=null;
+const today=()=>new Date().toLocaleDateString('sv-SE');
+const RGCOL={tryout:'s1_completed_date',delivery:'delivery_completed_date'};
+function rgClose(){const m=document.getElementById('rgMask');m.classList.remove('on');m.innerHTML='';RG=null}
+const rgErr=t=>{const e=document.getElementById('rgErr');if(e)e.textContent=t;msg(t)};
+async function regOpen(k,job,all){
+ if(!online())return msg('DB 미연결 - 등록할 수 없습니다.');
+ const base=jsplit(job).base,jobs=rows.filter(r=>all?jsplit(r.job_no).base===base:r.job_no===job).sort((a,b)=>String(a.job_no).localeCompare(String(b.job_no)));
+ if(!jobs.length)return;
+ let ins=[],cats=[];
+ if(k==='inspect'){
+  try{const q='('+jobs.map(r=>'"'+r.job_no+'"').join(',')+')';
+   [ins,cats]=await Promise.all([MESDB.table('inspection_results').select(`select=*&line_id=is.null&job_no=in.${encodeURIComponent(q)}&order=inspection_date,inspection_no`,{fresh:true}),
+    MESDB.table('inspection_categories').select('select=inspection_category_code,inspection_category_name,is_active&order=sort_order,inspection_category_code')])}
+  catch(e){return msg('검사 조회 실패: '+String(e.message||e).slice(0,100))}}
+ const col=RGCOL[k],nm=REG[k],who=(()=>{try{const a=MESDB.auth();return (a&&(a.name||(a.session&&(a.session.user_name||a.session.name))))||''}catch(e){return ''}})();
+ RG={k,jobs,ins:ins||[]};
+ const st=r=>k==='inspect'?RG.ins.filter(x=>x.job_no===r.job_no).map(x=>`${esc(x.inspection_date)} <select data-ins="${Number(x.inspection_no)}" title="재검사 결과에 맞게 판정을 바꿉니다">${['합격','특채','불합격','대기'].map(j=>`<option${j===x.judgement?' selected':''}>${j}</option>`).join('')}</select>`).join('<br>')||(n0(r.insp_work)?`판정 전 (검사실적 ${n0(r.insp_work)}건)`:'미등록')
+   :r[col]?`<b>${esc(String(r[col]).slice(0,10))}</b> 완료`:`예정 ${esc(String(r[k==='tryout'?'s1_planned_date':'delivery_planned_date']||'-').slice(0,10))}`;
+ const on=r=>k==='inspect'?!RG.ins.some(x=>x.job_no===r.job_no):!r[col];
+ const m=document.getElementById('rgMask');
+ m.innerHTML=`<div id="rgBox" role="dialog" aria-modal="true"><h2>${nm} 등록 — ${esc(all?base:job)}</h2><div class="bd">
+  <table><thead><tr><th style="width:40px"><input type="checkbox" id="rgAll" title="전체 선택 / 해제"></th><th>제번</th><th>현재 상태</th></tr></thead><tbody>${jobs.map(r=>`<tr><td><input type="checkbox" data-j="${esc(r.job_no)}"${on(r)?' checked':''}></td><td>${esc(r.job_no)}</td><td>${st(r)}</td></tr>`).join('')}</tbody></table>
+  <div class="g"><label>${k==='inspect'?'검사일':k==='tryout'?'T/O 완료일':'납품일'}</label><input id="rgDate" type="date" class="field" value="${today()}" max="${today()}">
+  ${k==='inspect'?`<label>검사구분</label><select id="rgCat" class="field">${(cats||[]).filter(c=>c.is_active!==false).map(c=>`<option value="${esc(c.inspection_category_code)}"${c.inspection_category_name==='최종검사'?' selected':''}>${esc(c.inspection_category_name)}</option>`).join('')}</select>
+   <label>판정</label><select id="rgJudge" class="field"><option>합격</option><option>특채</option><option>불합격</option></select>
+   <label>검사자</label><input id="rgWho" class="field" value="${esc(who)}"><label>비고</label><input id="rgMemo" class="field">`:''}</div>
+  <div class="nt">${k==='inspect'?'합격·특채면 검사 단계가 완료됩니다. 불합격이면 부적합이 자동 발행되고 「진행」으로 남습니다 — 재검사 뒤 위 표에서 판정을 합격으로 바꾸세요.':`체크한 제번에 같은 날짜가 들어갑니다. 수주등록의 ${k==='tryout'?'T/O 완료일':'납기완료일'}과 같은 값입니다.`}</div>
+  </div><div class="ft"><span id="rgErr"></span>${k!=='inspect'&&jobs.some(r=>r[col])?`<button class="btn" id="rgUndo">↺ 완료 취소</button>`:''}<button class="btn go" id="rgOk" style="margin:0">✔ 등록</button><button class="btn" id="rgNo">닫기</button></div></div>`;
+ m.classList.add('on');
+ const cks=()=>[...m.querySelectorAll('input[data-j]')],a=m.querySelector('#rgAll'),sy=()=>{const n=cks().filter(c=>c.checked).length;a.checked=n===cks().length;a.indeterminate=n>0&&n<cks().length};
+ a.onclick=()=>cks().forEach(c=>c.checked=a.checked);cks().forEach(c=>c.onchange=sy);sy();
+ m.querySelector('#rgNo').onclick=rgClose;m.querySelector('#rgOk').onclick=()=>regSave(false);const u=m.querySelector('#rgUndo');if(u)u.onclick=()=>regSave(true);
+ m.querySelectorAll('select[data-ins]').forEach(s=>s.onchange=()=>regJudge(Number(s.dataset.ins),s.value));
+ m.onmousedown=e=>{m._d=e.target===m};m.onclick=e=>{if(e.target===m&&m._d)rgClose()};
+}
+const rgCan=()=>{try{return MESDB.canSave()}catch(e){return true}};
+async function regDone(t){
+ try{['sale_orders','job_progress_view','inspection_results'].forEach(x=>MESDB.dropCache&&MESDB.dropCache(x));MESDB.notify&&MESDB.notify(['sale_orders','inspection_results'])}catch(e){}
+ rgClose();await load();msg(t);setTimeout(()=>msg(t),1200)}   /* 자동 새로고침의 「n건 조회」 안내에 가려지지 않게 한 번 더 */
+async function regSave(undo){
+ if(!RG)return;const {k}=RG,nm=REG[k];
+ if(!rgCan())return rgErr('저장 권한이 없습니다.');
+ let js=[...document.querySelectorAll('#rgMask input[data-j]:checked')].map(c=>c.dataset.j);
+ if(!js.length)return rgErr('등록할 제번을 체크하세요.');
+ const d=document.getElementById('rgDate').value;
+ if(!undo&&!d)return rgErr('날짜를 입력하세요.');
+ if(!undo&&d>today())return rgErr('오늘보다 뒤 날짜는 완료로 등록할 수 없습니다.');
+ const col=RGCOL[k];
+ if(undo){js=js.filter(j=>RG.jobs.find(r=>r.job_no===j)[col]);if(!js.length)return rgErr('완료를 취소할 제번을 체크하세요.');if(!confirm(`${js.join(', ')}\n${nm} 완료일을 지웁니다. 계속할까요?`))return}
+ else if(col){const old=js.filter(j=>{const v=RG.jobs.find(r=>r.job_no===j)[col];return v&&String(v).slice(0,10)!==d});if(old.length&&!confirm(`${old.join(', ')} 은(는) 이미 ${nm} 완료일이 있습니다. ${d} 로 바꿀까요?`))return}
+ const bs=[...document.querySelectorAll('#rgMask .ft button')];bs.forEach(b=>b.disabled=true);
+ try{
+  if(k==='inspect'){const V=id=>document.getElementById(id).value.trim();
+   await MESDB.table('inspection_results').upsert(js.map(j=>({job_no:j,inspection_category_code:V('rgCat')||null,inspection_date:d,inspector:V('rgWho')||null,category:'금형',judgement:V('rgJudge'),remark:V('rgMemo')||null})))}
+  else for(const j of js)await MESDB.table('sale_orders').update({job_no:j},{[col]:undo?null:d});
+  await regDone(undo?`${js.join(', ')} ${nm} 완료를 취소했습니다.`:`${js.join(', ')} ${nm} 등록 — ${d}`);
+ }catch(e){rgErr('등록 실패: '+String(e.message||e).slice(0,120));bs.forEach(b=>b.disabled=false)}
+}
+async function regJudge(no,j){
+ if(!rgCan())return rgErr('저장 권한이 없습니다.');
+ if(!confirm(`이 검사의 판정을 「${j}」(으)로 바꿉니다. 계속할까요?`)){const x=RG.ins.find(i=>Number(i.inspection_no)===no),s=document.querySelector(`select[data-ins="${no}"]`);if(x&&s)s.value=x.judgement;return}
+ try{await MESDB.table('inspection_results').update({inspection_no:no},{judgement:j});await regDone(`검사 판정을 ${j}(으)로 바꿨습니다.`)}catch(e){rgErr('변경 실패: '+String(e.message||e).slice(0,120))}
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&RG&&!document.getElementById('mesdlg-bg'))rgClose()});
 function toggle(job){open.has(job)?open.delete(job):open.add(job);render()}
 function expandAll(on){open=on?new Set(groups.map(g=>g.base)):new Set();render()}
 /* 진행삭제: 수주정보(제번)까지 포함해 그 제번의 모든 기록을 지운다 (관리자만) */

@@ -71,6 +71,7 @@ table.ev{width:100%!important;max-width:none!important}
 table.ev td input,table.ev td .mescb{width:100%!important;max-width:none!important;position:static!important;left:auto!important;top:auto!important}
 .bthint{font-weight:400;color:#7c8993;font-size:11px;margin-left:8px}
 .late-sw{display:inline-block;width:10px;height:10px;background:#ffe45c;border:1px solid #d8b400;vertical-align:-1px;margin:0 2px}
+table.ev td.na{text-align:center;color:#a9927e}table.ev.evtop td{background:#fbfcfd}
 table.ev{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse}
 /* v396: 뒤 일정 함께 밀기 */
 .evchain{display:inline-flex;align-items:center;gap:3px;margin:0 6px;padding:0 6px;border:1px solid #9fb6cc;border-radius:3px;background:#eef5fc;font-size:11.5px;font-weight:700;color:#1d5da3;cursor:pointer;vertical-align:middle}.evchain input{margin:0}
@@ -127,7 +128,7 @@ table.ev td .dcell .wd.late{background:#ffe45c;color:#5a4400;font-weight:700}
 .remark{width:calc(100% - 16px);height:150px;margin:8px;border:1px solid #b5c0c9;padding:5px 6px;font:inherit;resize:vertical}
 @media(max-width:1100px){.blk.two{flex-wrap:wrap}.blk.two>div:first-child{min-width:0;flex-basis:100%!important}.blk.two>div:last-child{flex:1 1 100%!important;width:auto!important;border-left:1px solid var(--line);border-top:0}}
 </style><script src="mes_view.js?v=448" data-base></script>
-<style data-mesm="(max-width:700px)" media="(max-width:700px)">/* v421: 일정표(접수~완료 6칸)는 좁은 화면에 다 안 들어가므로 표를 넓게 두고 옆으로 밀어 본다 */
+<style data-mesm="(max-width:700px)" media="(max-width:700px)">/* v421: 일정표(5칸)는 좁은 화면에 다 안 들어가므로 표를 넓게 두고 옆으로 밀어 본다 */
 .blk.two>div{overflow-x:auto!important;-webkit-overflow-scrolling:touch}table.ev{min-width:860px!important;width:860px!important}table.ev input[type=date]{min-width:104px}
 </style><!-- v415: 모바일 보기 -->
 </head><body><div class="screen">
@@ -142,8 +143,6 @@ table.ev td .dcell .wd.late{background:#ffe45c;color:#5a4400;font-weight:700}
  <div class="lb">품번</div><div><input id="model" class="field" placeholder="예) Sliding door IDX27"></div>
  <div class="lb">제작구분</div><div><input id="make_type" class="field cbo" list="dl_make" autocomplete="off" placeholder="신규제작 / 수정 / 추가"></div>
  <div class="lb">공정수</div><div><input id="process_set_qty" class="field" placeholder="예) 1"></div>
- <div class="lb">수주일</div><div><input id="order_date" type="date" class="field"></div>
- <div class="lb" title="수주 완료(납기 완료) 일자 — 비어 있으면 수주등록의 납기완료일을 가져옵니다 (v399)">수주완료일</div><div><input id="order_complete_date" type="date" class="field"></div>
  <div class="lb" title="재질과 두께 (예: GI 2.0T)">재질·두께</div><div><input id="material_spec" class="field" placeholder="예) GI 2.0T"></div>
  <div class="lb" title="제품 크기 (예: W150 · P46)">사이즈</div><div><input id="size_spec" class="field" placeholder="예) W150 · P46"></div>
  <div class="lb" title="고객사 담당자와 연락처">고객담당</div><div><input id="customer_contact" class="field" placeholder="예) 김정호 책임 010-0000-0000"></div>
@@ -154,43 +153,25 @@ table.ev td .dcell .wd.late{background:#ffe45c;color:#5a4400;font-weight:700}
 
 <div class="blk two">
  <div>
-  <div class="bt">금형제작 EVENT <label class="evchain" title="날짜를 직접 입력하거나 달력에서 고치면 같은 줄 오른쪽(이후 공정) 날짜도 같은 날수만큼 함께 밀립니다"><input type="checkbox" id="evChain" checked> 뒤 일정 함께 밀기</label> <span class="bthint"><b style="background:#fde2cb;padding:0 4px;border-radius:3px">요구</b> = 고객 요구일 · <b style="background:#dbe9fb;padding:0 4px;border-radius:3px">목표</b> = 우리 계획 · <b style="background:#ece2f9;padding:0 4px;border-radius:3px">완료</b> = 현재 예상 완료일 (목표보다 늦으면 <i class="late-sw"></i>노랑) &nbsp;|&nbsp; 날짜를 <b>직접 입력·달력·휠</b>로 고치면 같은 줄 오른쪽 일정도 같이 밀림 · <b>휠</b> = ±1일 · <b>Shift+휠</b> = ±7일 · <b>Alt+휠</b> = 그 칸만</span></div>
-  <table class="ev"><thead><tr>
-   <th style="width:70px">구분</th><th>접수</th><th>설계</th><th>가공</th><th>조립</th><th>초품</th><th>완료</th><th style="width:196px">담당·비고</th></tr></thead>
+  <!-- v487: 일정 표를 둘로 나눔 — 위 = 한눈에 보는 주요 일정, 아래 = 공정 일정. S1·납기 예정일은 아래 「사내 목표」와 같은 값이라 한 곳만 고치면 된다 -->
+  <div class="bt">① 주요 일정 <span class="bthint">S1 예정일·납기 예정일은 아래 「사내 목표」의 초품·납품과 <b>같은 값</b>입니다 (어느 쪽을 고쳐도 함께 바뀜) · <b>휠</b> = ±1일</span></div>
+  <table class="ev evtop"><thead><tr><th>수주일</th><th>S1 예정일</th><th>납기 예정일</th><th>납기완료일</th><th style="width:196px">영업 담당</th></tr></thead>
+  <tbody><tr><td><input type="date" id="order_date" class="keepcolor" title="수주 확정일"></td><td><input type="date" id="m_s1" class="keepcolor" data-of="s1_planned_date" title="초품(S1) 낼 날"></td><td><input type="date" id="m_dlv" class="keepcolor" data-of="delivery_planned_date" title="납품 예정일"></td><td><input type="date" id="order_complete_date" class="keepcolor" title="실제 납품한 날 — 수주진척현황의 납품·수주등록의 납기완료일과 같은 값입니다"></td><td><input id="receipt_manager" class="cbo" list="dl_emp" autocomplete="off" placeholder="접수(영업)" title="접수(영업) 담당자"></td></tr></tbody></table>
+  <div class="bt" style="margin-top:8px">② 공정 일정 <label class="evchain" title="날짜를 직접 입력하거나 달력에서 고치면 같은 줄 오른쪽(이후 공정) 날짜도 같은 날수만큼 함께 밀립니다"><input type="checkbox" id="evChain" checked> 뒤 일정 함께 밀기</label> <button type="button" class="btn" style="height:20px;min-width:0;padding:0 6px;font-size:11px" onclick="const n=fillTodayAll();markLate();msg(n?`빈 날짜 ${n}칸을 오늘로 채웠습니다 — 휠로 조절하세요.`:`빈 날짜 칸이 없습니다.`)" title="비어 있는 공정 일정 칸을 전부 오늘로 채웁니다">빈칸 오늘로</button> <span class="bthint">예상·완료가 목표보다 늦으면 <i class="late-sw"></i>노랑 · <b>휠</b> = ±1일 · <b>Shift+휠</b> = ±7일 · <b>Alt+휠</b> = 그 칸만</span></div>
+  <table class="ev" id="evProc"><thead><tr>
+   <th style="width:76px">구분</th><th>설계</th><th>가공</th><th>조립</th><th>초품(S1)</th><th>납품</th></tr></thead>
   <tbody>
-   <tr class="req"><th>요구일정</th>
-    <td><input type="date" id="req_receipt_date" class="keepcolor"></td><td><input type="date" id="req_design_date" class="keepcolor"></td><td><input type="date" id="req_machining_date" class="keepcolor"></td>
-    <td><input type="date" id="req_assembly_date" class="keepcolor"></td><td><input type="date" id="req_tryout_date" class="keepcolor"></td><td><input type="date" id="req_complete_date" class="keepcolor"></td>
-    <td class="c" style="color:#8b98a3">고객 요구 <button type="button" class="btn" style="height:20px;min-width:0;padding:0 6px;font-size:11px;margin-left:4px" onclick="const n=fillTodayAll();markLate();msg(n?`빈 날짜 ${n}칸을 오늘로 채웠습니다 — 휠로 조절하세요.`:`빈 날짜 칸이 없습니다.`)" title="비어 있는 날짜 칸을 전부 오늘로 채웁니다">오늘로</button></td></tr>
-   <tr class="goal"><th>목표일정</th>
-    <td><input type="date" id="receipt_date" class="keepcolor"></td><td><input type="date" id="design_end_date" class="keepcolor"></td><td><input type="date" id="machining_end_date" class="keepcolor"></td>
-    <td><input type="date" id="assembly_end_date" class="keepcolor"></td><td><input type="date" id="s1_planned_date" class="keepcolor"></td><td><input type="date" id="delivery_planned_date" class="keepcolor"></td>
-    <td class="c" style="color:#8b98a3">현황·진척에 쓰는 기준</td></tr>
-   <tr class="can"><th>완료일정</th>
-    <td><input type="date" id="can_receipt_date" class="keepcolor"></td><td><input type="date" id="can_design_date" class="keepcolor"></td><td><input type="date" id="can_machining_date" class="keepcolor"></td>
-    <td><input type="date" id="can_assembly_date" class="keepcolor"></td><td><input type="date" id="can_tryout_date" class="keepcolor"></td><td><input type="date" id="can_complete_date" class="keepcolor"></td>
-    <td class="c" style="color:#8b98a3">지금 예상</td></tr>
-   <tr class="sub" style="display:none"><th>시작일</th><!-- v274: 시작일 줄 숨김 (값·일수 계산은 그대로) -->
-    <td></td><td><input type="date" id="design_start_date"></td><td><input type="date" id="machining_start_date"></td><td><input type="date" id="assembly_start_date"></td><td><input type="date" id="tryout_start_date" title="초품 시작일 (v185)"></td><td><input type="date" id="complete_start_date" title="완료 시작일 (v185)"></td>
-    <td class="c" style="color:#8b98a3" title="설계 / 가공 / 조립 / 초품 / 완료 — 목표일 − 시작일 + 1">일수 <span id="design_days_v">-</span> / <span id="machining_days_v">-</span> / <span id="assembly_days_v">-</span> / <span id="tryout_days_v">-</span> / <span id="complete_days_v">-</span></td></tr>
-   <tr class="sub"><th>담당자</th>
-    <td><input id="receipt_manager" class="cbo" list="dl_emp" autocomplete="off" placeholder="접수" title="접수(영업) 담당자 (v185)"></td><td><input id="design_manager" class="cbo" list="dl_emp" autocomplete="off" placeholder="설계"></td>
-    <!-- v279: 가공·조립·초품·완료 담당자 다시 입력 가능 -->
-    <td><div class="mrow"><input id="machining_manager" class="cbo" list="dl_emp" autocomplete="off" placeholder="가공"></div></td>
-    <td><input id="assembly_manager" class="cbo" list="dl_emp" autocomplete="off" placeholder="조립"></td>
-    <td><input id="tryout_manager" class="cbo" list="dl_emp" autocomplete="off" placeholder="초품" title="초품 담당자"></td>
-    <td><input id="complete_manager" class="cbo" list="dl_emp" autocomplete="off" placeholder="완료" title="완료(납품) 담당자"></td>
-    <td><!-- v275: 사내/외주/세트 표시 삭제 — 외주 여부는 아래 외주업체 칸에 업체가 있으면 외주 --><div class="chk src" style="display:none"><label><input type="radio" name="machining_src" value="사내" checked>사내</label><label><input type="radio" name="machining_src" value="외주">외주</label>
-     <label><input type="checkbox" id="machining_set_outsourced">세트</label></div></td></tr>
-   <tr class="sub" style="display:none"><th>외주업체</th><td></td><!-- v280: 외주업체 줄 숨김 (설계 외주업체 값은 수주등록 설계업체로 계속 저장) -->
-    <td><input id="design_vendor" class="cbo" list="dl_vd_design" autocomplete="off" placeholder="수주등록 외주설계 체크 시" disabled title="설계 외주업체 — 외주설계발주 화면에서도 기록됩니다 (v276)" style="width:100%"></td>
-    <!-- v279: 가공·조립·초품·완료 외주업체는 이 화면에서 입력하지 않는다 (칸 숨김 — 가공·조립은 각 발주 화면이 기록) -->
-    <td><input id="machining_vendor" class="cbo" data-nocombo="1" autocomplete="off" style="display:none"></td>
-    <td><input id="assembly_vendor" class="cbo" data-nocombo="1" autocomplete="off" style="display:none"></td>
-    <td><input id="tryout_vendor" class="cbo" data-nocombo="1" autocomplete="off" style="display:none"></td>
-    <td><input id="complete_vendor" class="cbo" data-nocombo="1" autocomplete="off" style="display:none"></td>
-    <td class="c" style="color:#8b98a3">가공·조립 외주는 각 발주 화면</td></tr>
+   <tr class="req"><th>고객 요구</th><td class="na">–</td><td class="na">–</td><td class="na">–</td><td><input type="date" id="req_tryout_date" class="keepcolor"></td><td><input type="date" id="req_complete_date" class="keepcolor"></td></tr>
+   <tr class="goal"><th>사내 목표</th><td><input type="date" id="design_end_date" class="keepcolor"></td><td><input type="date" id="machining_end_date" class="keepcolor"></td><td><input type="date" id="assembly_end_date" class="keepcolor"></td><td><input type="date" id="s1_planned_date" class="keepcolor"></td><td><input type="date" id="delivery_planned_date" class="keepcolor"></td></tr>
+   <tr class="can"><th>예상·완료</th><td><input type="date" id="can_design_date" class="keepcolor"></td><td><input type="date" id="can_machining_date" class="keepcolor"></td><td><input type="date" id="can_assembly_date" class="keepcolor"></td><td><input type="date" id="can_tryout_date" class="keepcolor"></td><td><input type="date" id="can_complete_date" class="keepcolor"></td></tr>
+   <tr class="sub"><th>담당자</th><td><input id="design_manager" class="cbo" list="dl_emp" autocomplete="off" placeholder="설계" title="설계 담당자"></td><td><input id="machining_manager" class="cbo" list="dl_emp" autocomplete="off" placeholder="가공" title="가공 담당자"></td><td><input id="assembly_manager" class="cbo" list="dl_emp" autocomplete="off" placeholder="조립" title="조립 담당자"></td><td><input id="tryout_manager" class="cbo" list="dl_emp" autocomplete="off" placeholder="초품" title="초품 담당자"></td><td><input id="complete_manager" class="cbo" list="dl_emp" autocomplete="off" placeholder="납품" title="납품 담당자"></td></tr>
   </tbody></table>
+  <!-- v487: 화면에서 뺀 칸 — 저장된 값이 지워지지 않게 숨겨서 그대로 들고 있는다 (접수일 = 수주일로 자동) -->
+  <div style="display:none"><input type="hidden" id="receipt_date"><input type="hidden" id="req_receipt_date"><input type="hidden" id="req_design_date"><input type="hidden" id="req_machining_date"><input type="hidden" id="req_assembly_date"><input type="hidden" id="can_receipt_date"><input type="hidden" id="design_start_date"><input type="hidden" id="machining_start_date"><input type="hidden" id="assembly_start_date"><input type="hidden" id="tryout_start_date"><input type="hidden" id="complete_start_date">
+   <span id="design_days_v"></span><span id="machining_days_v"></span><span id="assembly_days_v"></span><span id="tryout_days_v"></span><span id="complete_days_v"></span>
+   <label><input type="radio" name="machining_src" value="사내" checked>사내</label><label><input type="radio" name="machining_src" value="외주">외주</label><input type="checkbox" id="machining_set_outsourced">
+   <input id="design_vendor" class="cbo" data-nocombo="1" autocomplete="off" disabled><input id="machining_vendor" class="cbo" data-nocombo="1"><input id="assembly_vendor" class="cbo" data-nocombo="1"><input id="tryout_vendor" class="cbo" data-nocombo="1"><input id="complete_vendor" class="cbo" data-nocombo="1">
+  </div>
   <input id="design_days" type="hidden"><input id="machining_days" type="hidden"><input id="assembly_days" type="hidden">
  </div>
  <div class="shape">
@@ -361,8 +342,15 @@ function calcDaysX(p){const s=document.getElementById(p+'_start_date').value,e=d
 /* v167: 완료일정이 목표보다 늦으면 노랑(late), 빠르면 연두(early) — 엑셀에서 손으로 칠하던 표시 */
 const EV=['receipt','design','machining','assembly','tryout','complete'];
 const GOAL={receipt:'receipt_date',design:'design_end_date',machining:'machining_end_date',assembly:'assembly_end_date',tryout:'s1_planned_date',complete:'delivery_planned_date'};
+/* v487: 위 표의 S1·납기 예정일 ↔ 아래 「사내 목표」 초품·납품은 같은 값 */
+const TOPS=['m_s1','m_dlv'];
+function syncTop(){TOPS.forEach(id=>{const a=document.getElementById(id);a.value=document.getElementById(a.dataset.of).value})}
+TOPS.forEach(id=>{const a=document.getElementById(id),b=document.getElementById(a.dataset.of);
+ a.addEventListener('change',()=>{if(b.value!==a.value){b.value=a.value;b.__f=a.value;b.dispatchEvent(new Event('change',{bubbles:true}))}});
+ b.addEventListener('change',()=>{if(a.value!==b.value){a.value=b.value;a.dispatchEvent(new Event('change',{bubbles:true}))}})});
 function markLate(){
- EV.forEach(k=>{const g=document.getElementById(GOAL[k]).value,c=document.getElementById('can_'+k+'_date');
+ syncTop();
+ EV.forEach(k=>{if(k==='receipt')return;const g=document.getElementById(GOAL[k]).value,c=document.getElementById('can_'+k+'_date');
   c.classList.remove('late','early');
   if(g&&c.value){if(c.value>g)c.classList.add('late');else if(c.value<g)c.classList.add('early')}});
 }
@@ -372,7 +360,7 @@ EV.forEach(k=>{document.getElementById(GOAL[k]).addEventListener('change',markLa
    Shift = ±7일, Alt = 그 칸만. 빈 칸은 오늘부터 시작한다. */
 function fillTodayAll(){
  const t=new Date().toLocaleDateString('sv-SE');let n=0;
- document.querySelectorAll('table.ev input[type=date]').forEach(i=>{if(!i.value){i.value=t;n++}});
+ document.querySelectorAll('#evProc input[type=date]').forEach(i=>{if(!i.value){i.value=t;n++}});syncTop();
  ['design','machining','assembly'].forEach(calcDays);if(typeof wdAll==='function')wdAll();
  return n;
 }
@@ -382,12 +370,13 @@ function wheelDate(e){
  e.preventDefault();
  const n=(e.deltaY>0?1:-1)*(e.shiftKey?7:1);
  const tr=inp.closest('tr'),cells=[...tr.querySelectorAll('input[type=date]')],i=cells.indexOf(inp);
- const targets=(e.altKey||!document.getElementById('evChain').checked)?[inp]:cells.slice(i);   /* v396: 「뒤 일정 함께 밀기」 끄면 그 칸만 */
+ const top=!!inp.closest('.evtop');
+ const targets=(top||e.altKey||!document.getElementById('evChain').checked)?[inp]:cells.slice(i);   /* v396: 「뒤 일정 함께 밀기」 끄면 그 칸만 */
  if(!inp.value)inp.value=new Date().toLocaleDateString('sv-SE');
  let moved=0;
  targets.forEach((c,idx)=>{if(idx>0&&!c.value)return;c.value=addDays(c.value,n);c.__f=c.value;c.dispatchEvent(new Event('change',{bubbles:true}));moved++});
  inp.classList.add('bump');setTimeout(()=>inp.classList.remove('bump'),160);
- msg(`${tr.querySelector('th')?.textContent||''} ${n>0?'+':''}${n}일 → ${inp.value}${moved>1?` (오른쪽 ${moved-1}칸도 함께)`:''}`);
+ msg(`${top?inp.closest('table').tHead.rows[0].cells[inp.closest('td').cellIndex].textContent:tr.querySelector('th')?.textContent||''} ${n>0?'+':''}${n}일 → ${inp.value}${moved>1?` (오른쪽 ${moved-1}칸도 함께)`:''}`);
 }
 /* v169: 날짜 칸 옆에 요일 (수) 표시 */
 const WDN=['일','월','화','수','목','금','토'];
@@ -401,12 +390,12 @@ document.querySelectorAll('table.ev input[type=date]').forEach(inp=>{
  const b=document.createElement('b');b.className='wd';w.appendChild(b);
  inp.addEventListener('change',()=>wdSet(inp));inp.addEventListener('input',()=>wdSet(inp));wdSet(inp)});
 const _markLate=markLate;markLate=function(){_markLate();wdAll()};
-document.querySelector('table.ev').addEventListener('wheel',wheelDate,{passive:false});
+document.querySelectorAll('table.ev').forEach(t=>t.addEventListener('wheel',wheelDate,{passive:false}));
 /* v396: 날짜를 직접 입력하거나 달력에서 고르면 (휠이 아니어도) 같은 줄 오른쪽(이후 공정) 날짜도 같은 날수만큼 함께 민다.
    입력 중 한 글자마다 밀리지 않도록, 칸에 들어갈 때의 값과 칸을 벗어날 때의 값을 비교한다. 빈 칸은 건드리지 않는다.
    「뒤 일정 함께 밀기」 체크를 끄면 그 칸만 바뀐다 (설정은 이 PC 에 기억) */
 (function(){
- const tb=document.querySelector('table.ev'),chk=document.getElementById('evChain'),KEY='dgmes.sp.evChain';
+ const tb=document.getElementById('evProc'),chk=document.getElementById('evChain'),KEY='dgmes.sp.evChain';
  try{if(localStorage.getItem(KEY)==='0')chk.checked=false}catch(e){}
  chk.addEventListener('change',()=>{try{localStorage.setItem(KEY,chk.checked?'1':'0')}catch(e){}msg(chk.checked?'뒤 일정 함께 밀기 — 켬 (날짜를 고치면 같은 줄 오른쪽 일정도 같은 날수만큼 밀립니다)':'뒤 일정 함께 밀기 — 끔 (고친 칸만 바뀝니다)')});
  const days=(a,b)=>Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5);
@@ -422,8 +411,7 @@ document.querySelector('table.ev').addEventListener('wheel',wheelDate,{passive:f
   msg(`${tr.querySelector('th')?.textContent||''} ${was} → ${now} (${n>0?'+':''}${n}일) · 오른쪽 일정 ${rest.length}칸도 함께 밀었습니다${chk.checked?' — 그 칸만 고치려면 「뒤 일정 함께 밀기」를 끄세요':''}`);
  });
 })();
-/* v169: 목표 접수일이 비어 있으면 수주일로 채운다 (직접 입력한 값은 유지) */
-document.getElementById('order_date').addEventListener('change',()=>{const r=document.getElementById('receipt_date');if(order_date.value&&(!r.value||r.value===r.__fromOrder)){r.value=order_date.value;r.__fromOrder=r.value;r.dispatchEvent(new Event('change',{bubbles:true}))}});
+/* v487: 접수일 칸은 없앴다 — 저장할 때 수주일을 그대로 쓴다 (collect) */
 /* 시작일 줄은 일수 재계산 */
 ['design','machining','assembly'].forEach(p=>['_start_date','_end_date'].forEach(k=>{const el=document.getElementById(p+k);if(el&&!el.__cd){el.__cd=1;el.addEventListener('change',()=>calcDays(p))}}));
 
@@ -522,7 +510,7 @@ var DEF_MAKER='동구기업';   /* v293: 제작계획등록 제작처 기본값 
 function clearForm(quiet){
  document.querySelectorAll('input:not(.adr):not(#ad_mgmt_pct):not(#evChain)').forEach(n=>{if(n.type==='checkbox')n.checked=false;else if(n.type!=='radio')n.value=''});   /* v328: 관리비율은 설정값이라 비우지 않는다 */
  try{adCalc()}catch(e){}
- document.getElementById('remark').value='';PLOG=[];plRender();shapeShow('');markLate();
+ document.getElementById('remark').value='';PLOG=[];DC0='';plRender();shapeShow('');markLate();
  setSel('maker_name',DEF_MAKER);   /* v294: 빈 화면에서도 제작처 기본값 */
  ['design','machining','assembly'].forEach(calcDays);
  ['design','machining','assembly'].forEach(k=>setOut(k,false));
@@ -557,6 +545,8 @@ function collect(){
  HK.forEach(k=>{const n=document.getElementById(k);o[k]=n?(n.value||null):null});
  NUMK.forEach(k=>{o[k]=o[k]==null?null:(num(o[k])||null)});
  DATEK.forEach(k=>{if(o[k]==='')o[k]=null});
+ /* v487: 접수일 = 수주일. 예전에 넣은 예상 접수일이 「지연」 알림을 만들지 않게 같은 날로 맞춘다 */
+ if(o.order_date){o.receipt_date=o.order_date;if(o.can_receipt_date)o.can_receipt_date=o.order_date}
  o.remark=(document.getElementById('remark').value||'').trim()||null;
  o.progress_log=PLOG.length?PLOG:[];
  /* v119: 설계·조립 외주 여부는 이 화면에서 보내지 않는다 (DB 값 유지). 가공만 입력 */
@@ -628,11 +618,13 @@ async function loadMasters(){
 
 /* v399: 비어 있는 제작구분·공정수·수주완료일은 수주등록 값으로 채운다 — 제작구분 = 수주구분(신작 → 신규제작),
    공정수 = 수주등록 공정수(없으면 공정 제번 수 A~C → 3), 수주완료일 = 수주등록 납기완료일. 직접 입력한 값은 그대로 둔다 */
+let DC0='';   /* v487: 불러왔을 때의 납기완료일 — 사람이 고쳤을 때만 수주(납품 완료)에 반영한다 */
 function fillFromSO(so,jobs){const s0=(so&&so[0])||{};
  if(!String(make_type.value||'').trim()){const t=String(s0.order_type||'').trim();const m=({'신작':'신규제작','신규':'신규제작'})[t]||t;if(m)setSel('make_type',m)}
  if(!String(process_set_qty.value||'').trim()){const q=num(s0.process_set_qty)||(jobs||[]).length;if(q)setSel('process_set_qty',q)}
  const dc=(so||[]).map(r=>r.delivery_completed_date).filter(Boolean).map(v=>String(v).slice(0,10)).sort().pop();
- if(!order_complete_date.value&&dc)setSel('order_complete_date',dc)}
+ if(!order_date.value&&s0.order_date)setSel('order_date',s0.order_date);
+ if(dc)setSel('order_complete_date',dc);DC0=order_complete_date.value||''}
 /* 관리제번 선택 → 공정 제번 중 기존 계획이 있으면 그것, 없으면 수주정보(sale_orders)로 헤더 채움 */
 async function loadJob(j){
  if(typeof j==='string'&&j)setSel('job_no',j);
@@ -731,6 +723,11 @@ async function saveOne(o){
 async function save(){
  const b=curBase();if(!b){msg('관리제번은 필수입니다.');return}
  const base=collect();const jobs=jobsOfBase(b),n=jobs.length,rg=seqRange(jobs);
+ /* v487: 납기완료일을 고쳤으면 수주등록의 납기완료일(= 수주진척현황 납품)도 함께 바꾼다 */
+ const dc=base.order_complete_date||'',dcChg=online()&&dc!==DC0;
+ if(dcChg){
+  if(dc>new Date().toLocaleDateString('sv-SE')){msg('납기완료일은 실제 납품한 날입니다 — 오늘보다 뒤 날짜는 「납기 예정일」에 넣으세요.');return}
+  if(!confirm(dc?`납기완료일 ${dc} — ${jobs.join(', ')} 을(를) 납품 완료로 처리합니다.\n(공정 제번 일부만 납품했으면 [취소] 후 수주진척현황의 납품 칸에서 등록하세요)\n\n계속할까요?`:`${jobs.join(', ')} 의 납품 완료를 취소합니다. 계속할까요?`)){msg('저장하지 않았습니다.');return}}
  if(!online()){await adStore();msg(`${b} ${rg} 저장했습니다. (DB 미연결 - 로컬)`);return}
  let soP={};
  try{const so=await MESDB.table('sale_orders').select(`select=job_no,order_price&job_no=in.(${jobs.map(x=>encodeURIComponent(x)).join(',')})`);(so||[]).forEach(r=>soP[r.job_no]=num(r.order_price))}catch(e){}
@@ -748,6 +745,7 @@ async function save(){
   }
   if(await saveOne(o))ok++;else fail.push(jobs[i]);
  }
+ if(dcChg&&!fail.length)try{for(const j of jobs)await MESDB.table('sale_orders').update({job_no:j},{delivery_completed_date:dc||null});DC0=dc}catch(e){fail.push('납품 완료일 반영('+String(e.message||e).slice(0,60)+')')}
  try{MESDB.notify&&MESDB.notify(['sales_plans','sales_plan_status_rows'])}catch(e){}
  const ad=await adStore();
  msg(fail.length?`${b} ${rg} 제작계획 ${ok}건 저장 · 실패 ${fail.join(', ')}`
@@ -808,12 +806,13 @@ function sampleFill(){
 const V=id=>{const e=document.getElementById(id);return e?String(e.value??'').trim():''};
 const WD='일월화수목금토';
 const dt=v=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(v||''))return v||'';const d=new Date(v+'T00:00:00');return `${v} (${WD[d.getDay()]})`};
-const BASIC=[['관리제번','job_no'],['고객사','customer_name'],['아이템','item_name'],['금형타입','mold_type_name'],['도번','drawing_no'],['품명','product_name'],['품번','model'],['제작구분','make_type'],['공정수','process_set_qty'],['수주일','order_date'],['수주완료일','order_complete_date'],['재질·두께','material_spec'],['사이즈','size_spec'],['고객담당','customer_contact'],['설계처','design_partner'],['제작처','maker_name'],['양산처','mass_vendor']];
-const STEP=['접수','설계','가공','조립','초품','완료'];
-const EVR=[['요구일정',['req_receipt_date','req_design_date','req_machining_date','req_assembly_date','req_tryout_date','req_complete_date'],'고객 요구',1],
- ['목표일정',['receipt_date','design_end_date','machining_end_date','assembly_end_date','s1_planned_date','delivery_planned_date'],'우리 계획',1],
- ['완료일정',['can_receipt_date','can_design_date','can_machining_date','can_assembly_date','can_tryout_date','can_complete_date'],'지금 예상',1],
- ['담당자',['receipt_manager','design_manager','machining_manager','assembly_manager','tryout_manager','complete_manager'],'',0]];
+const BASIC=[['관리제번','job_no'],['고객사','customer_name'],['아이템','item_name'],['금형타입','mold_type_name'],['도번','drawing_no'],['품명','product_name'],['품번','model'],['제작구분','make_type'],['공정수','process_set_qty'],['재질·두께','material_spec'],['사이즈','size_spec'],['고객담당','customer_contact'],['설계처','design_partner'],['제작처','maker_name'],['양산처','mass_vendor'],['영업 담당','receipt_manager']];
+const TOP=[['수주일','order_date'],['S1 예정일','s1_planned_date'],['납기 예정일','delivery_planned_date'],['납기완료일','order_complete_date']];
+const STEP=['설계','가공','조립','초품(S1)','납품'];
+const EVR=[['고객 요구',['','','','req_tryout_date','req_complete_date'],1],
+ ['사내 목표',['design_end_date','machining_end_date','assembly_end_date','s1_planned_date','delivery_planned_date'],1],
+ ['예상·완료',['can_design_date','can_machining_date','can_assembly_date','can_tryout_date','can_complete_date'],1],
+ ['담당자',['design_manager','machining_manager','assembly_manager','tryout_manager','complete_manager'],0]];
 const AMT=['설계 사내','설계 사외','원재료','구매','가공 사내','가공 사외','조립 사내','조립 사외'];
 const lateOf=id=>{const e=document.getElementById(id);return e?(e.classList.contains('late')?'late':e.classList.contains('early')?'early':''):''};
 const logs=()=>{try{return Array.isArray(PLOG)?PLOG:[]}catch(e){return []}};
@@ -830,16 +829,19 @@ async function excel(ExcelJS,X){
  sect('기본정보');
  for(let i=0;i<BASIC.length;i+=4){
   BASIC.slice(i,i+4).forEach(([l,id],k)=>{const c=1+k*2;X.put(ws,ws.getCell(r,c).address,l,{b:true,fill:C.head,al:'center'});
-   const v=(id==='order_date'||id==='order_complete_date')?dt(V(id)):(id==='process_set_qty'?X.num(V(id)):V(id));
+   const v=(id==='process_set_qty'?X.num(V(id)):V(id));
    if(k===3)X.merge(ws,r,c+1,r,c+2,v,{});else X.put(ws,ws.getCell(r,c+1).address,v,{})});
   ws.getRow(r).height=20;r++}
- r++;sect('금형제작 EVENT  (완료일정이 목표보다 늦으면 노랑, 앞당기면 연두)');
- X.put(ws,ws.getCell(r,1).address,'구분',{b:true,fill:C.head,al:'center'});
- STEP.forEach((s,i)=>X.put(ws,ws.getCell(r,2+i).address,s,{b:true,fill:C.head,al:'center'}));X.merge(ws,r,8,r,9,'비고',{b:true,fill:C.head,al:'center'});r++;
- EVR.forEach(([l,ids,note,isD],ri)=>{
+ r++;sect('주요 일정');
+ TOP.forEach(([l,id],i)=>{X.put(ws,ws.getCell(r,1+i*2).address,l,{b:true,fill:C.head,al:'center'});const v=dt(V(id));if(i===3)X.merge(ws,r,8,r,9,v,{al:'center',b:true});else X.put(ws,ws.getCell(r,2+i*2).address,v,{al:'center',b:true})});ws.getRow(r).height=20;r++;
+ r++;sect('공정 일정  (예상·완료가 목표보다 늦으면 노랑, 앞당기면 연두)');
+ /* 5단계를 9칸에: 구분 1 · 설계 1 · 가공 1 · 조립 2 · 초품 2 · 납품 2 */
+ const EC=[[2,2],[3,3],[4,5],[6,7],[8,9]],cell=(k,v,o)=>EC[k][0]===EC[k][1]?X.put(ws,ws.getCell(r,EC[k][0]).address,v,o):X.merge(ws,r,EC[k][0],r,EC[k][1],v,o);
+ X.put(ws,ws.getCell(r,1).address,'구분',{b:true,fill:C.head,al:'center'});STEP.forEach((s,i)=>cell(i,s,{b:true,fill:C.head,al:'center'}));r++;
+ EVR.forEach(([l,ids,isD],ri)=>{
   const goal=ri===1;X.put(ws,ws.getCell(r,1).address,l,{b:true,fill:goal?C.goalHead:C.label,al:'center',color:goal?'1D5DA3':undefined});
-  ids.forEach((id,i)=>{const k=ri===2?lateOf(id):'';X.put(ws,ws.getCell(r,2+i).address,isD?dt(V(id)):V(id),{al:'center',b:goal||k==='late',fill:k==='late'?C.late:k==='early'?C.early:goal?C.goal:undefined})});
-  X.merge(ws,r,8,r,9,note,{al:'center',color:'7C8993'});ws.getRow(r).height=20;r++});
+  ids.forEach((id,i)=>{const k=ri===2?lateOf(id):'';cell(i,!id?'–':isD?dt(V(id)):V(id),{al:'center',b:goal||k==='late',fill:k==='late'?C.late:k==='early'?C.early:goal?C.goal:undefined})});
+  ws.getRow(r).height=20;r++});
  r++;sect('제품 형상');
  const img=await X.image(wb,(()=>{const i=document.getElementById('shapeImg');return i&&i.style.display!=='none'&&i.getAttribute('src')?i.src:V('image_url')})(),420);
  const imgRows=img?Math.max(4,Math.ceil(Math.min(img.h,200)/20)):1;

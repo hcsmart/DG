@@ -37,7 +37,8 @@ function labelsOf(ks){
     if(p&&/label|lab/.test(p.className||''))put(el.id,p.textContent);
   });
   /* 2) 그리드 헤더 */
-  let th=[...document.querySelectorAll('thead th')].map(t=>t.textContent.trim());
+  /* v487: 전체 선택 체크칸이 든 제목은 자료 칸이 아니므로 뺀다 */
+  let th=[...document.querySelectorAll('thead th')].filter(t=>!t.querySelector('input[type=checkbox]')).map(t=>t.textContent.trim());
   if(th.length&&/^(no|no\.|순번|번호)$/i.test(th[0])&&th.length>ks.length)th=th.slice(1);
   else if(th.length===ks.length+1)th=th.slice(1);
   let gk=null;

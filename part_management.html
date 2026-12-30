@@ -18,32 +18,68 @@ button,input,select,textarea{font:inherit;color:inherit}.screen{height:100%;disp
 </style><script src="mes_view.js?v=448" data-base></script><!-- v415: 모바일 보기 -->
 </head>
 <body><div class="screen">
-<div class="title"><h1>부품 관리 <small>표준 부품코드/부품명/부품그룹을 관리합니다.</small></h1></div>
-<section class="form"><div class="formgrid"><div class="label">부품코드</div><input id="code" class="field"><div class="label">부품명</div><input id="name" class="field"><div class="label">부품그룹</div><select id="group" class="field"><option></option><option>PUNCH</option><option>DIE</option><option>RING</option><option>HOLDER</option><option>ETC</option></select></div></section>
+<div class="title"><h1>부품 관리 <small>분류·품번·분류명·명칭·P/L 표기명을 관리합니다.</small></h1></div>
+<section class="form"><div class="formgrid"><div class="label">분류</div><input id="group" class="field" maxlength="10" placeholder="예) B" title="품번 첫 글자 (B·C·D·E·S·T·Z)"><div class="label">품번</div><input id="code" class="field" placeholder="예) B12"><div class="label">분류명</div><input id="gname" class="field" list="dlGname" placeholder="예) PUNCH &amp; DIE 류"><datalist id="dlGname"></datalist></div>
+<div class="formgrid"><div class="label">명칭</div><input id="name" class="field" placeholder="예) 피어싱 펀치"><div class="label">P/L 표기명</div><input id="plname" class="field" placeholder="예) PUNCH, PIERCING"></div></section>
 <div class="searchline"><input id="query" placeholder="Enter text to search..."><button class="btn" onclick="search()">찾기</button><button class="btn" onclick="clearSearch()">지우기</button></div>
-<div class="gridbox"><table><thead><tr><th style="width:44px">No</th><th style="width:150px">부품코드</th><th style="width:360px">부품명</th><th style="width:200px">부품그룹</th></tr></thead><tbody id="body"></tbody></table></div>
+<div class="gridbox"><table><thead><tr><th style="width:44px">No</th><th style="width:38px"><input type="checkbox" id="chkAll" onclick="checkAll(this.checked)" title="보이는 줄 전체 선택 / 해제"></th><th style="width:60px">분류</th><th style="width:110px">품번</th><th style="width:270px">분류명</th><th style="width:220px">명칭</th><th style="width:220px">P/L 표기명</th></tr></thead><tbody id="body"></tbody></table></div>
 <footer class="foot"><button class="btn" onclick="save()">▣ 저장</button><button class="btn" onclick="add()">＋ 신규</button><button class="btn" onclick="window.remove()">✖ 삭제</button><button class="btn" onclick="exportCsv()">▤ EXCEL</button><button class="btn" onclick="window.parent?.closeActive?.()">⊠ 닫기</button><span class="msg" id="message">데이터를 조회했습니다.</span><span class="right" id="countText"></span></footer>
 </div><script>
 const data=[];
 let view=[...data],selected=-1;
-const fieldIds=["code", "name", "group"], colKeys=["code", "name", "group"], keyName="code";
+const fieldIds=["group", "code", "gname", "name", "plname"], colKeys=["group", "code", "gname", "name", "plname"], keyName="code";
 function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-function render(){body.innerHTML=view.map((r,i)=>`<tr onclick="selectRow(&quot;${String(r[keyName]).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}&quot;,this)"><td class="c">${i+1}</td>`+colKeys.map(k=>`<td>${esc(r[k])}</td>`).join('')+`</tr>`).join('');countText.textContent=`${view.length}건`}
+/* v487: 분류 → 품번 순으로 보인다 (요청 엑셀의 순서). 분류가 비어 있으면 품번 첫 글자로 */
+const grpOf=r=>String(r.group||'').trim()||String(r.code||'').trim().charAt(0).toUpperCase();
+function sortView(){view.sort((a,b)=>grpOf(a).localeCompare(grpOf(b))||String(a.code??'').localeCompare(String(b.code??''),'ko',{numeric:true}))}
+/* v487: 체크한 품번 — 찾기를 해도 유지하되, 삭제는 화면에 보이는 줄만 한다 */
+const checked=new Set();
+function render(){sortView();const has=new Set(data.map(r=>String(r[keyName])));[...checked].forEach(k=>{if(!has.has(k))checked.delete(k)});
+ body.innerHTML=view.map((r,i)=>{const k=String(r[keyName]);return `<tr data-i="${i}"><td class="c">${i+1}</td><td class="c"><input type="checkbox" data-k="${esc(k)}"${checked.has(k)?' checked':''} title="삭제할 줄 선택"></td>`+colKeys.map(k=>`<td${k==='group'||k==='code'?' class="c"':''} title="${esc(r[k])}">${esc(r[k])}</td>`).join('')+`</tr>`}).join('');
+ dlGname.innerHTML=[...new Set(data.map(r=>String(r.gname||'').trim()).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
+ syncChk()}
+const checkedView=()=>view.filter(r=>checked.has(String(r[keyName])));
+function syncChk(){const n=checkedView().length,a=document.getElementById('chkAll');a.checked=!!view.length&&n===view.length;a.indeterminate=n>0&&n<view.length;countText.textContent=(n?`선택 ${n}건 · `:'')+`${view.length}건`}
+function checkAll(on){view.forEach(r=>{const k=String(r[keyName]);on?checked.add(k):checked.delete(k)});document.querySelectorAll('#body input[data-k]').forEach(c=>c.checked=on);syncChk()}
+body.addEventListener('change',e=>{const c=e.target.closest('input[data-k]');if(!c)return;c.checked?checked.add(c.dataset.k):checked.delete(c.dataset.k);syncChk()});
+body.addEventListener('click',e=>{if(e.target.closest('input'))return;const tr=e.target.closest('tr[data-i]');if(tr)selectRow(view[Number(tr.dataset.i)][keyName],tr)});
 function selectRow(k,tr){selected=data.findIndex(x=>String(x[keyName])===String(k));document.querySelectorAll('tbody tr').forEach(x=>x.classList.remove('sel'));tr?.classList.add('sel');const r=data[selected];if(!r)return;fieldIds.forEach(id=>{const e=document.getElementById(id);if(e)e.value=r[id]??''});msg(`${k} 항목을 선택했습니다.`)}
 function search(){const q=query.value.trim().toLowerCase();view=!q?[...data]:data.filter(r=>Object.values(r).some(v=>String(v??'').toLowerCase().includes(q)));render();msg(`검색 결과 ${view.length}건입니다.`)}
 function clearSearch(){query.value='';view=[...data];render();msg('검색조건을 초기화했습니다.')}
 function add(){selected=-1;fieldIds.forEach(id=>{const e=document.getElementById(id);if(e){if(e.tagName==='SELECT')e.selectedIndex=0;else e.value=''}});const c=window.MESCODE?MESCODE.fill('code',data.map(x=>x[keyName]||x.code)):'';msg(c?`신규 항목을 입력하세요. 코드는 ${c} 로 자동 생성했습니다 (직접 고칠 수 있습니다).`:'신규 항목을 입력하세요.')}
-function save(){const k=String(document.getElementById(keyName)?.value||'').trim();if(!k)return msg('코드를 입력하세요.');let r=selected>=0?data[selected]:data.find(x=>String(x[keyName])===k);if(!r){r={};data.push(r)}fieldIds.forEach(id=>{const e=document.getElementById(id);if(e)r[id]=e.value});selected=data.indexOf(r);view=[...data];render();msg(`${k} 항목을 저장했습니다.`)}
-function remove(){if(selected<0)return msg('삭제할 항목을 선택하세요.');if(!confirm('선택한 항목을 삭제하시겠습니까?'))return;const k=data[selected][keyName];data.splice(selected,1);selected=-1;view=[...data];render();add();msg(`${k} 항목을 삭제했습니다.`)}
-function exportCsv(){const header=["부품코드", "부품명", "부품그룹"];const out=[header,...data.map(r=>colKeys.map(k=>r[k]??''))];const csv='\ufeff'+out.map(a=>a.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download="part_management.csv";a.click();URL.revokeObjectURL(a.href);msg('CSV 파일을 생성했습니다.')}
+function save(){const k=String(document.getElementById(keyName)?.value||'').trim();if(!k)return msg('품번을 입력하세요.');let r=selected>=0?data[selected]:data.find(x=>String(x[keyName])===k);if(!r){r={};data.push(r)}fieldIds.forEach(id=>{const e=document.getElementById(id);if(e)r[id]=e.value});selected=data.indexOf(r);view=[...data];render();msg(`${k} 항목을 저장했습니다.`)}
+/* v487: 체크한 줄을 한꺼번에 삭제. 체크가 없으면 전처럼 고른 한 줄.
+   발주·작업지시에 쓰인 품번은 DB 가 삭제를 막으므로 먼저 찾아 빼고 알린다 (자료 보호) */
+async function usedCodes(keys){
+ const used=new Set();
+ for(let i=0;i<keys.length;i+=80){const q='('+keys.slice(i,i+80).map(k=>'"'+k.replace(/["\\]/g,'\\$&')+'"').join(',')+')';
+  for(const t of ['order_lines','work_order_details'])(await MESDB.table(t).select(`select=part_no&part_no=in.${encodeURIComponent(q)}`,{fresh:true})||[]).forEach(x=>used.add(String(x.part_no)))}
+ return used}
+window.MES_CTX_OPT={noGuard:/window\.remove/};   /* 공용 확인창은 체크한 줄을 모르므로 이 화면이 직접 묻는다 */
+async function remove(){
+ const rows=checkedView().length?checkedView():(selected>=0&&data[selected]?[data[selected]]:[]);
+ if(!rows.length)return msg('삭제할 항목을 체크하거나 선택하세요.');
+ const keys=rows.map(r=>String(r[keyName]));
+ let used;try{if(!window.MESDB||!MESDB.online)throw new Error('DB 미연결');used=await usedCodes(keys)}catch(e){return msg('삭제 전 확인 실패: '+String(e.message||e).slice(0,100))}
+ const del=keys.filter(k=>!used.has(k)),keep=keys.filter(k=>used.has(k));
+ const few=a=>a.slice(0,10).join(', ')+(a.length>10?` 외 ${a.length-10}건`:'');
+ if(!del.length)return msg(`발주·작업지시에 쓰인 품번이라 삭제할 수 없습니다: ${few(keep)}`);
+ const ok=await MESCTX.confirm({title:'삭제',q:`${del.length}건을 삭제하시겠습니까?`,target:few(del)+(keep.length?`\n\n발주·작업지시에 쓰여 남겨 두는 품번 ${keep.length}건: ${few(keep)}`:''),warn:'이 작업은 되돌릴 수 없습니다.',ok:'삭제',danger:true});
+ if(!ok)return msg('취소했습니다.');
+ const ds=new Set(del);for(let i=data.length-1;i>=0;i--)if(ds.has(String(data[i][keyName])))data.splice(i,1);
+ checked.clear();selected=-1;view=view.filter(r=>!ds.has(String(r[keyName])));render();fieldIds.forEach(id=>{document.getElementById(id).value=''});
+ msg(`${del.length}건을 삭제했습니다.${keep.length?` 쓰이고 있는 ${keep.length}건은 남겼습니다: ${few(keep)}`:''}`);
+ try{await MESDB.syncMaster()}catch(e){msg('삭제 실패: '+String(e.message||e).slice(0,100))}
+}
+function exportCsv(){const header=["분류", "품번", "분류명", "명칭", "P/L 표기명"];const out=[header,...data.map(r=>colKeys.map(k=>r[k]??''))];const csv='\ufeff'+out.map(a=>a.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download="part_management.csv";a.click();URL.revokeObjectURL(a.href);msg('CSV 파일을 생성했습니다.')}
 function msg(t){message.textContent=t} function sampleFill(){
   if(window.MESDEMO)return MESDEMO.run('part_management',{keyId:keyName,auto:(typeof AUTO!=='undefined'?AUTO:null)});
   if(!window.MESSAMPLE)return msg('예제 모듈을 불러오지 못했습니다.');
   msg(MESSAMPLE.fill('part_management',{keyId:keyName,auto:(typeof AUTO!=='undefined'?AUTO:null)}).msg);
 }
-window.MES={search,add,delete:remove,save,exportCsv,setMessage:msg};render();
+window.MES={search,add,delete:()=>window.remove(),save,exportCsv,setMessage:msg};render();
 </script><script src="mes_sample.js?v=169"></script><script src="mes_demo.js?v=67"></script><script src="mes_autocode.js?v=114"></script><script src="mes_db.js?v=171"></script>
-<script src="mes_paste.js?v=67"></script>
-<script>MESDB.master({page:"part_management",table:"parts",pk:"code",map:{"code": "part_code", "name": "part_name", "group": "part_group"},get:()=>data,render:()=>{view=[...data];render()}});</script>
+<script src="mes_paste.js?v=487"></script>
+<script>MESDB.master({page:"part_management",table:"parts",pk:"code",map:{"code": "part_code", "name": "part_name", "group": "part_group", "gname": "part_group_name", "plname": "pl_name"},get:()=>data,render:()=>{view=[...data];render()}});</script>
 <script src="mes_ctx.js?v=306"></script>
 </body></html>

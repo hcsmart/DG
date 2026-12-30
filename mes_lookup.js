@@ -110,7 +110,7 @@ const KINDS={
  material: {title:'자재 조회',      table:'materials', order:'material_code',
             cols:['자재코드','자재명','그룹'], map:r=>[r.material_code,r.material_name||'',r.material_group||'']},
  part:     {title:'부품 조회',      table:'parts', order:'part_code',
-            cols:['부품코드','부품명','그룹'], map:r=>[r.part_code,r.part_name||'',r.part_group||'']},
+            cols:['품번','명칭','P/L 표기명','분류'], map:r=>[r.part_code,r.part_name||'',r.pl_name||'',r.part_group||'']},
  process:  {title:'공정 조회',      table:'processes', order:'process_group,sort_order,process_code',
             cols:['공정코드','공정명','그룹','순서'], map:r=>[r.process_code,r.process_name,r.process_group||'',r.sort_order??'']},
  equip:    {title:'설비(작업장) 조회', table:'equipment', order:'equipment_code',
