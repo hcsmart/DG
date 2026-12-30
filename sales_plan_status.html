@@ -269,7 +269,7 @@ function openPlan(pl,r){
   `<div class="sec"><div class="st">기본정보</div><div class="kv mes-grid-fit">`
   +fld('관리제번',(r&&r.label)||pl.job_no)+fld('품명',pl.product_name)+fld('고객사',pl.customer_name)+fld('아이템',pl.item_name)
   +fld('금형타입',pl.mold_type_name)+fld('품번',pl.model)+fld('공정(조)수',pl.process_set_qty)+fld('수주일',pl.order_date)
-  +fld('T/O 예정일',pl.s1_planned_date)+fld('납기 예정일',pl.delivery_planned_date)
+  +fld('S1 예정일',pl.s1_planned_date)+fld('납기 예정일',pl.delivery_planned_date)
   +fld('도번',pl.drawing_no)+fld('제작구분',pl.make_type)+fld('재질·두께',pl.material_spec)+fld('사이즈',pl.size_spec)
   +fld('고객담당',pl.customer_contact)+fld('설계처',pl.design_partner)+fld('제작처',pl.maker_name)+fld('양산처',pl.mass_vendor||'미확정')+`</div></div>`+evTbl+logTbl
   +(pl.remark?`<div class="sec"><div class="st">특기사항</div><div style="padding:6px 8px;white-space:pre-wrap;font-size:11.5px">${esc(pl.remark)}</div></div>`:'')

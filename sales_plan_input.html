@@ -729,8 +729,8 @@ async function save(){
   if(dc>new Date().toLocaleDateString('sv-SE')){msg('납기완료일은 실제 납품한 날입니다 — 오늘보다 뒤 날짜는 「납기 예정일」에 넣으세요.');return}
   if(!confirm(dc?`납기완료일 ${dc} — ${jobs.join(', ')} 을(를) 납품 완료로 처리합니다.\n(공정 제번 일부만 납품했으면 [취소] 후 수주진척현황의 납품 칸에서 등록하세요)\n\n계속할까요?`:`${jobs.join(', ')} 의 납품 완료를 취소합니다. 계속할까요?`)){msg('저장하지 않았습니다.');return}}
  if(!online()){await adStore();msg(`${b} ${rg} 저장했습니다. (DB 미연결 - 로컬)`);return}
- let soP={};
- try{const so=await MESDB.table('sale_orders').select(`select=job_no,order_price&job_no=in.(${jobs.map(x=>encodeURIComponent(x)).join(',')})`);(so||[]).forEach(r=>soP[r.job_no]=num(r.order_price))}catch(e){}
+ let soP={},soS1={};
+ try{const so=await MESDB.table('sale_orders').select(`select=job_no,order_price,s1_planned_date&job_no=in.(${jobs.map(x=>encodeURIComponent(x)).join(',')})`);(so||[]).forEach(r=>{soP[r.job_no]=num(r.order_price);soS1[r.job_no]=String(r.s1_planned_date||'')})}catch(e){}
  const part=(tot,i)=>{tot=num(tot);if(!tot)return null;const each=Math.round(tot/n);return i===n-1?tot-each*(n-1):each};
  let ok=0,fail=[];
  for(let i=0;i<n;i++){
@@ -745,6 +745,9 @@ async function save(){
   }
   if(await saveOne(o))ok++;else fail.push(jobs[i]);
  }
+ /* v488: S1 예정일을 수주등록·수주현황·수주진척현황에도 같은 날로 넣는다 (비어 있으면 넘기지 않는다) */
+ const s1=base.s1_planned_date||'';
+ if(s1&&!fail.length)try{for(const j of jobs)if(j in soS1&&soS1[j]!==s1){await MESDB.table('sale_orders').update({job_no:j},{s1_planned_date:s1});await MESDB.table('sale_order_status_rows').update({job_no:j},{s1_planned_date:s1})}}catch(e){fail.push('S1 예정일 수주 반영('+String(e.message||e).slice(0,60)+')')}
  if(dcChg&&!fail.length)try{for(const j of jobs)await MESDB.table('sale_orders').update({job_no:j},{delivery_completed_date:dc||null});DC0=dc}catch(e){fail.push('납품 완료일 반영('+String(e.message||e).slice(0,60)+')')}
  try{MESDB.notify&&MESDB.notify(['sales_plans','sales_plan_status_rows'])}catch(e){}
  const ad=await adStore();

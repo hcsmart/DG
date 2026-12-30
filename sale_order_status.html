@@ -68,7 +68,7 @@ th.sortable{cursor:pointer;user-select:none}th.sortable:hover{background:#dfe9f3
   <th style="width:40px">NO</th><th class="sortable" data-k="base" onclick="sortBy(this)" style="width:100px">관리제번<span class="si"></span></th><th class="sortable" data-k="n" onclick="sortBy(this)" style="width:170px" title="공정(SET) 수와 공정 제번">공정수 · 제번<span class="si"></span></th>
   <th class="sortable" data-k="model" onclick="sortBy(this)" style="width:110px">품번<span class="si"></span></th><th class="sortable" data-k="item_name" onclick="sortBy(this)" style="width:170px">품명<span class="si"></span></th><th class="sortable" data-k="customer_name" onclick="sortBy(this)" style="width:130px">고객사<span class="si"></span></th>
   <th class="sortable" data-k="order_type" onclick="sortBy(this)" style="width:64px">수주유형<span class="si"></span></th><th class="sortable" data-k="development_type" onclick="sortBy(this)" style="width:64px">개발유형<span class="si"></span></th><th class="sortable" data-k="mold_type_name" onclick="sortBy(this)" style="width:96px">금형타입<span class="si"></span></th>
-  <th class="sortable" data-k="order_date" onclick="sortBy(this)" style="width:90px">수주일<span class="si"></span></th><th class="sortable" data-k="s1_planned_date" onclick="sortBy(this)" style="width:96px">T/O 예정일<span class="si"></span></th><th class="sortable" data-k="completion_date" onclick="sortBy(this)" style="width:90px" title="정산까지 끝나 제번을 종결한 날">정산완료일<span class="si"></span></th>
+  <th class="sortable" data-k="order_date" onclick="sortBy(this)" style="width:90px">수주일<span class="si"></span></th><th class="sortable" data-k="s1_planned_date" onclick="sortBy(this)" style="width:96px">S1 예정일<span class="si"></span></th><th class="sortable" data-k="completion_date" onclick="sortBy(this)" style="width:90px" title="정산까지 끝나 제번을 종결한 날">정산완료일<span class="si"></span></th>
   <th class="sortable" data-k="q" onclick="sortBy(this)" style="width:100px" title="공정 합계">견적가<span class="si"></span></th><th class="sortable" data-k="o" onclick="sortBy(this)" style="width:100px" title="공정 합계">수주가<span class="si"></span></th><th class="sortable" data-k="mass_production_vendor_name" onclick="sortBy(this)" style="width:100px">양산처<span class="si"></span></th><th class="sortable" data-k="order_status" onclick="sortBy(this)" style="width:64px" title="공정 중 하나라도 진행이면 진행">상태<span class="si"></span></th>
  </tr></thead>
  <tbody id="body"></tbody>
@@ -156,7 +156,7 @@ function detail(admin){
 }
 /* ── v46 상세 팝업: 항목 클릭 시 수주 상세정보 표시 ─────────────── */
 const DFIELDS=[['job_no','제번'],['plant_name','공장'],['order_status','수주상태'],['order_type','수주유형'],
- ['quotation_no','견적서번호'],['item_name','품명(아이템)'],['order_date','수주일'],['s1_planned_date','T/O 예정일'],
+ ['quotation_no','견적서번호'],['item_name','품명(아이템)'],['order_date','수주일'],['s1_planned_date','S1 예정일'],
  ['delivery_planned_date','납기예정일'],['domestic_overseas','국내/해외'],['drawing_no','도번'],
  ['manager_name','담당자'],['customer_name','고객사'],['mold_type_name','금형타입'],['development_type','개발유형'],
  ['design_vendor_name','설계업체'],['mass_production_vendor_name','양산처'],   /* v245: 설계업체 (외주설계) */['product_name','품명'],['model','품번'],['process_set_qty','공정(조)수'],

@@ -113,7 +113,7 @@ html[data-mw="md"] .formgrid .wide,html[data-mw="sm"] .formgrid .wide,html[data-
  <div class="gbreak"></div>
  <!-- 3 일정 -->
  <div class="label">수주일</div><div><input id="order_date" type="date" class="field"></div>
- <div class="label">T/O 예정일</div><div><input id="s1p" type="date" class="field"></div>
+ <div class="label">S1 예정일</div><div><input id="s1p" type="date" class="field"></div>
  <div class="label">T/O 완료일</div><div><input id="s1c" type="date" class="field"></div>
  <div class="label">납기예정일</div><div><input id="dlvp" type="date" class="field"></div>
  <div class="gbreak"></div>
@@ -233,7 +233,10 @@ async function saveOne(mode){
   /* FK 순서: jobs(부모) → sale_orders → 수주현황 */
   await MESDB.table('jobs').upsert({job_no:o.job_no,item_name:o.item_name,customer_name:o.customer_name,
     order_status:o.order_status,order_date:o.order_date,source_count:1},'job_no');
+  /* v488: S1 예정일을 고쳤으면 제작계획의 S1 예정일도 같은 날로 맞춘다 (비운 것은 넘기지 않는다) */
+  let s1Old=null;try{const q=await MESDB.table('sale_orders').select(`select=s1_planned_date&job_no=eq.${encodeURIComponent(o.job_no)}&limit=1`,{fresh:true});s1Old=q&&q[0]?String(q[0].s1_planned_date||''):null}catch(e){}
   await MESDB.table('sale_orders').upsert(o,'job_no');
+  if(s1Old!==null&&o.s1_planned_date&&o.s1_planned_date!==s1Old)await MESDB.table('sales_plans').update({job_no:o.job_no},{s1_planned_date:o.s1_planned_date});
   /* 같은 제번을 다시 저장해도 현황에 중복행이 생기지 않도록 기존 row_no 재사용 */
   let rowNo=null;
   try{
@@ -524,7 +527,7 @@ const XL_COLS=[   /* [머리글, 입력칸 id, 필수, 설명] */
  ['네고조정','nego_amount',0,'숫자 (감액 +, 증액 −)'],
  ['네고사유','nego_note',0,''],
  ['사용재료','material_used',0,''],
- ['T/O 예정일','s1p',0,'날짜'],
+ ['S1 예정일','s1p',0,'날짜'],
  ['납기예정일','dlvp',0,'날짜'],
  ['국내/해외','dom',0,'국내 / 해외 (비우면 국내)'],
  ['비고','remark',0,'']];
@@ -564,7 +567,7 @@ async function xlLoad(file){
   grid=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:'',blankrows:false})}catch(e){return msg('엑셀을 읽지 못했습니다: '+String(e.message||e).slice(0,100))}
  const hi=grid.findIndex(r=>r.some(c=>xlKey(c)==='관리제번'));
  if(hi<0)return msg('「관리제번」 머리글을 찾지 못했습니다. [▦ 엑셀양식]으로 받은 양식을 쓰세요.');
- const OLDH={'품번':'모델명/차종','품명':'제품명'};   /* v403: 예전 양식 머리글도 읽는다 */
+ const OLDH={'품번':'모델명/차종','품명':'제품명','T/O예정일':'S1예정일'};   /* v403: 예전 양식 머리글도 읽는다 */
  const col={};grid[hi].forEach((h,i)=>{let k=xlKey(h);k=OLDH[k]||k;const c=XL_COLS.find(x=>xlKey(x[0])===k);if(c&&col[c[1]]==null)col[c[1]]=i});
  const miss=XL_COLS.filter(c=>c[2]&&col[c[1]]==null).map(c=>c[0]);
  if(miss.length)return msg('엑셀에 필수 열이 없습니다: '+miss.join(', '));
